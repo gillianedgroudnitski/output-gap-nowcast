@@ -15,7 +15,12 @@
     });
   }
   const num = s => (s === '' || s == null ? null : Number(s));
-  const fmt = (v, d = 1) => (v == null || isNaN(v) ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(d));
+  const fmt = (v, d = 1) => {
+    if (v == null || isNaN(v)) return '–';
+    const a = Math.abs(v).toFixed(d);
+    if (Number(a) === 0) return a;                    // no sign on a value that rounds to zero
+    return (v > 0 ? '+' : '−') + a;
+  };
 
   async function load() {
     const bust = '?v=' + Date.now();
@@ -44,11 +49,11 @@
     if (nc.length) {
       const n = nc[nc.length - 1];
       setText('t1-label', 'Output gap nowcast, ' + n.q);
-      setText('t1-value', fmt(n.gap) + '%');
-      setText('t1-sub', '68% band ' + fmt(n.lo) + ' to ' + fmt(n.hi) + ' · last estimate ' + lastEst.q + ': ' + fmt(lastEst.gap) + '%');
+      setText('t1-value', fmt(n.gap, 2) + '%');
+      setText('t1-sub', '68% band ' + fmt(n.lo, 2) + ' to ' + fmt(n.hi, 2) + ' · last estimate ' + lastEst.q + ': ' + fmt(lastEst.gap, 2) + '%');
     } else if (lastEst) {
       setText('t1-label', 'Output gap, ' + lastEst.q);
-      setText('t1-value', fmt(lastEst.gap) + '%');
+      setText('t1-value', fmt(lastEst.gap, 2) + '%');
       setText('t1-sub', lastEst.gap >= 0 ? 'Output above trend' : 'Output below trend');
     }
     const h = (hist || []).slice(-1)[0];
@@ -170,12 +175,12 @@
       });
       const n = nc[nc.length - 1];
       const lab = el('text', { class: 'label-strong', x: x(n.t), y: labelY(n.t, n.hi), 'text-anchor': 'end' }, svg);
-      lab.textContent = 'Nowcast ' + n.q + ': ' + fmt(n.gap) + '%';
+      lab.textContent = 'Nowcast ' + n.q + ': ' + fmt(n.gap, 2) + '%';
     } else if (est.length) {
       const r = est[est.length - 1];
       el('circle', { class: 'dot', cx: x(r.t), cy: y(r.gap), r: 4.5 }, svg);
       const lab = el('text', { class: 'label-strong', x: x(r.t), y: labelY(r.t, r.gap), 'text-anchor': 'end' }, svg);
-      lab.textContent = r.q + ': ' + fmt(r.gap) + '%';
+      lab.textContent = r.q + ': ' + fmt(r.gap, 2) + '%';
     }
 
     // hover layer
