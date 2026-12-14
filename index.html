@@ -3,93 +3,150 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Australian Output Gap Nowcast</title>
-<meta name="description" content="A monthly nowcast of the Australian output gap from a mixed-frequency Bayesian VAR with a Beveridge-Nelson decomposition.">
+<title>Nowcasting the Australian Output Gap</title>
+<meta name="description" content="Monthly nowcast of the Australian output gap from a mixed-frequency Bayesian VAR with a Beveridge-Nelson decomposition.">
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <div class="viz-root">
-<header class="wrap">
-  <p class="eyebrow">Research dashboard</p>
-  <h1>Australian Output Gap Nowcast</h1>
-  <p class="lede">How far Australian real GDP sits above or below its trend, estimated each quarter and nowcast for the current quarter as monthly data are released.</p>
-  <p class="byline">Gilliane De Gorostiza-Roudnitski, PhD · School of Economics, University of Sydney</p>
-  <div id="preview-banner" class="banner" hidden></div>
+
+<nav class="topbar" aria-label="Site">
+  <a class="brand" href="#top">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16"/><path d="M6 18 C10 10, 13 10, 16 16 S22 22, 26 13" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>
+    <span>Australian output gap nowcast</span>
+  </a>
+  <div class="toplinks">
+    <a href="#estimates">Estimates</a>
+    <a href="#history">History</a>
+    <a href="#method">Method</a>
+    <a href="#cite">Cite</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="hero-inner">
+    <h1>Nowcasting the Australian Output Gap</h1>
+    <p class="authors"><a href="https://gillianedgroudnitski.github.io/">Gilliane De Gorostiza-Roudnitski</a> (University of Sydney)</p>
+  </div>
 </header>
 
+<section class="intro wrap">
+  <p>Here I provide <strong>monthly</strong> nowcast updates of the Australian output gap.</p>
+  <p>Estimates come from the mixed-frequency multivariate Beveridge-Nelson decomposition in</p>
+  <p><a href="https://doi.org/10.1111/1475-4932.70065">What Does a Mixed-Frequency Multivariate Beveridge-Nelson Decomposition Tell us about the Australian Output Gap?</a></p>
+  <p><strong>Economic Record (2026)</strong></p>
+  <p>Last update: <strong id="last-update">–</strong></p>
+  <div id="preview-banner" class="banner" hidden></div>
+</section>
+
+<div class="wrap buttons">
+  <a class="btn" href="https://doi.org/10.1111/1475-4932.70065">Read the paper</a>
+  <a class="btn" href="data/output_gap.csv" download>Download the data (CSV)</a>
+</div>
+
+<section class="accent-band" id="estimates" aria-label="Current estimates">
+  <div class="band-inner">
+    <p class="band-label">Current estimates:</p>
+    <ul class="band-links" id="band-links"></ul>
+  </div>
+</section>
+
 <main class="wrap">
-  <section class="tiles" aria-label="Latest figures">
-    <div class="tile">
-      <p class="tile-label" id="t1-label">Output gap</p>
-      <p class="tile-value" id="t1-value">–</p>
-      <p class="tile-sub" id="t1-sub"></p>
+
+  <section class="quarter" id="q-nowcast">
+    <h2 class="qhead" id="nc-head">Nowcast</h2>
+    <p class="qnote" id="nc-note"></p>
+    <div class="stats">
+      <div class="stat">
+        <p class="stat-label">Output gap</p>
+        <p class="stat-value" id="nc-gap">–</p>
+        <p class="stat-sub" id="nc-gap-sub"></p>
+      </div>
+      <div class="stat">
+        <p class="stat-label">GDP growth</p>
+        <p class="stat-value" id="nc-growth">–</p>
+        <p class="stat-sub" id="nc-growth-sub"></p>
+      </div>
+      <div class="stat">
+        <p class="stat-label">Data released</p>
+        <p class="stat-value" id="nc-obs">–</p>
+        <p class="stat-sub">monthly and quarterly series in the quarter so far</p>
+      </div>
     </div>
-    <div class="tile">
-      <p class="tile-label" id="t2-label">GDP growth nowcast</p>
-      <p class="tile-value" id="t2-value">–</p>
-      <p class="tile-sub" id="t2-sub"></p>
-    </div>
-    <div class="tile">
-      <p class="tile-label">Last updated</p>
-      <p class="tile-value small" id="t3-value">–</p>
-      <p class="tile-sub" id="t3-sub"></p>
-    </div>
+    <figure class="fig" id="history-card" hidden>
+      <figcaption><span class="fig-title" id="history-title">Evolution of the nowcast</span><span class="fig-unit">Per cent of trend GDP</span></figcaption>
+      <div class="chart short" id="history-chart"></div>
+      <p class="fig-note">Each point is one monthly run; the orange bar is the 16th to 84th percentile range.</p>
+    </figure>
   </section>
 
-  <section class="card">
-    <div class="card-head">
-      <div>
-        <h2>Estimated output gap</h2>
-        <p class="sub">Per cent deviation of real GDP from trend. Shaded bars mark recessions; the dashed segment is the nowcast and the orange band its 16th to 84th percentile range.</p>
-      </div>
-      <div class="seg" role="group" aria-label="Time range">
-        <button data-range="all" aria-pressed="true">All</button>
-        <button data-range="2005">Since 2005</button>
-        <button data-range="5">Last 5 years</button>
-      </div>
-    </div>
-    <div class="chart" id="gap-chart"></div>
+  <section class="quarter" id="q-latest">
+    <h2 class="qhead" id="est-head">Latest quarter with GDP</h2>
+    <p class="qnote" id="est-note"></p>
+  </section>
+
+  <section class="quarter" id="history">
+    <h2 class="qhead">Output gap since 1988</h2>
+    <figure class="fig">
+      <figcaption>
+        <span class="fig-title">Estimated output gap</span>
+        <span class="seg" role="group" aria-label="Time range">
+          <button data-range="all" aria-pressed="true">All</button>
+          <button data-range="2005">Since 2005</button>
+          <button data-range="5">Last 5 years</button>
+        </span>
+      </figcaption>
+      <p class="fig-unit left">Per cent deviation of real GDP from trend. Grey bars mark recessions; the dashed segment and orange bar are the nowcast.</p>
+      <div class="chart" id="gap-chart"></div>
+    </figure>
     <details class="table-view">
       <summary>Show data table</summary>
       <div class="table-scroll"><table id="gap-table"><thead><tr><th>Quarter</th><th>Output gap (%)</th><th>16th pct</th><th>84th pct</th><th>Type</th></tr></thead><tbody></tbody></table></div>
-      <p class="sub"><a href="data/output_gap.csv" download>Download CSV</a></p>
     </details>
   </section>
 
-  <section class="card" id="history-card" hidden>
-    <h2>How the nowcast has moved</h2>
-    <p class="sub">Each point is the nowcast for the quarter, from one monthly run, as more of the quarter's data were released.</p>
-    <div class="chart short" id="history-chart"></div>
-  </section>
-
-  <section class="card prose">
-    <h2>Method</h2>
-    <p>The output gap is the <strong>Beveridge-Nelson cycle</strong> in Australian real GDP, taken from a <strong>block-exogenous mixed-frequency Bayesian VAR</strong> (Morley and Wong, 2020), as set out in <a href="https://doi.org/10.1111/1475-4932.70065">De Gorostiza-Roudnitski (2026, <em>Economic Record</em>)</a>. Monthly indicators enter as three columns per quarter (one per month), so the model uses each month's release as it arrives; foreign variables form a block that Australian variables cannot affect.</p>
-    <p><strong>Nowcast.</strong> For a quarter where only some data are out, the model forecasts every variable, measures the surprise in what has been released, and fills in the rest, GDP growth included, with its expected value given that surprise. The output gap for that quarter is the BN cycle from the filled-in quarter, on the same basis as the history. The model is not re-estimated. Bands are the 16th and 84th percentiles over the posterior draws.</p>
+  <section class="quarter prose" id="method">
+    <h2 class="qhead">Method</h2>
+    <p>The output gap is the <strong>Beveridge-Nelson cycle</strong> in Australian real GDP, from a <strong>block-exogenous mixed-frequency Bayesian VAR</strong>. Monthly indicators enter as three columns per quarter (one per month), so each release updates the estimate as it arrives. Foreign variables form a block that Australian variables cannot affect.</p>
+    <p><strong>Nowcast.</strong> For a quarter where only some data are out, the model forecasts every variable, measures the surprise in what has been released, and fills in the rest, GDP growth included, with its expected value given that surprise. The output gap for that quarter is the BN cycle from the filled-in quarter, on the same basis as the history. Bands are the 16th and 84th percentiles over the posterior draws.</p>
     <p><strong>Sample.</strong> 1988Q2 to the last quarter in which every series is observed, usually set by the ABS national accounts release about two months after the quarter ends. A COVID-period variance adjustment is applied from 2020Q1.</p>
-    <h3>Data</h3>
     <div class="cols">
       <div>
-        <p class="sub">Foreign (block exogenous)</p>
+        <h3>Foreign (block exogenous)</h3>
         <ul><li>Brent oil price</li><li>RBA commodity prices, US$</li><li>US unemployment, job losers</li><li>US real GDP (quarterly)</li></ul>
       </div>
       <div>
-        <p class="sub">Australian monthly</p>
+        <h3>Australian monthly</h3>
         <ul><li>Yield spread, 10y less 3m</li><li>Cash rate target</li><li>ANZ-Indeed job ads</li><li>Consumer confidence</li><li>Unemployment rate, employment, hours worked, part-time employment</li><li>Retail sales (extended with the ABS Monthly Household Spending Indicator after June 2025)</li><li>Dwelling and non-residential building approvals</li></ul>
       </div>
       <div>
-        <p class="sub">Australian quarterly</p>
+        <h3>Australian quarterly</h3>
         <ul><li>Trimmed mean inflation</li><li>Real GDP</li></ul>
       </div>
     </div>
-    <p class="sub">Sources: ABS, RBA, FRED, ANZ-Indeed.</p>
-    <h3>Paper</h3>
-    <p class="cite">De Gorostiza-Roudnitski, G. (2026), What Does a Mixed-Frequency Multivariate Beveridge-Nelson Decomposition Tell us about the Australian Output Gap? <em>Economic Record</em>, 102: 602–633. <a href="https://doi.org/10.1111/1475-4932.70065">https://doi.org/10.1111/1475-4932.70065</a></p>
+    <p class="muted">Sources: ABS, RBA, FRED, ANZ-Indeed.</p>
+  </section>
+
+  <section class="quarter memo">
+    <h2 class="qhead">Memo</h2>
+    <p>14 December 2026: Dashboard launched. Data refreshed to November 2026.</p>
+  </section>
+
+  <section class="quarter cite" id="cite">
+    <p>These charts and data can be used freely with attribution to the author, the paper and this website.</p>
+    <p><strong>Please cite as:</strong></p>
+    <p>De Gorostiza-Roudnitski, G. (2026), What Does a Mixed-Frequency Multivariate Beveridge-Nelson Decomposition Tell us about the Australian Output Gap? <em>Economic Record</em>, 102: 602–633. <a href="https://doi.org/10.1111/1475-4932.70065">https://doi.org/10.1111/1475-4932.70065</a></p>
+    <p class="muted">Estimates are research output and are revised as data and the model are updated.</p>
+  </section>
+
+  <section class="quarter contact">
+    <h2 class="qhead">Questions?</h2>
+    <p>See <a href="https://gillianedgroudnitski.github.io/">my website</a> for contact details.</p>
   </section>
 </main>
 
 <footer class="wrap">
-  <p>Estimates are research output and may be revised as data and the model are updated. Data: <a href="data/output_gap.csv">output_gap.csv</a>, <a href="data/nowcast_history.csv">nowcast_history.csv</a>.</p>
+  <p>Data: <a href="data/output_gap.csv">output_gap.csv</a> · <a href="data/nowcast_history.csv">nowcast_history.csv</a></p>
 </footer>
 </div>
 <div id="tooltip" class="tooltip" role="status" hidden></div>
