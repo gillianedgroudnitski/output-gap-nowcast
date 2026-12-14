@@ -122,7 +122,7 @@
     let lo = Math.min(...rows.map(r => r.lo != null ? Math.min(r.lo, r.gap) : r.gap), 0);
     let hi = Math.max(...rows.map(r => r.hi != null ? Math.max(r.hi, r.gap) : r.gap), 0);
     const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
-    const tEnd = tMax + (all.some(r => r.kind === 'nowcast') ? Math.max((tMax - tMin) * 0.02, 0.25) : 0);  // room for the nowcast whisker
+    const tEnd = tMax + (all.some(r => r.kind === 'nowcast') ? Math.max((tMax - tMin) * 0.025, 0.25) : 0);  // room for the nowcast whisker
     const x = t => m.l + (t - tMin) / Math.max(tEnd - tMin, 0.25) * (W - m.l - m.r);
     const y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
     const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Line chart of the estimated Australian output gap over time' }, box);
@@ -162,7 +162,10 @@
       el('path', { class: 'band', d: 'M' + top.concat(bot).map(p => p.map(n => n.toFixed(1)).join(',')).join('L') + 'Z' }, svg);
       el('path', { class: 'line nc', d: pts.map((r, i) => (i ? 'L' : 'M') + x(r.t).toFixed(1) + ',' + y(r.gap).toFixed(1)).join('') }, svg);
       nc.forEach(r => {
+        const bw = Math.max(12, x(r.t + 0.25) - x(r.t));     // band drawn as a bar so it reads at any zoom
+        el('rect', { class: 'band', x: x(r.t) - bw / 2, y: y(r.hi), width: bw, height: y(r.lo) - y(r.hi), rx: 2 }, svg);
         el('line', { class: 'whisker', x1: x(r.t), x2: x(r.t), y1: y(r.lo), y2: y(r.hi) }, svg);
+        [r.lo, r.hi].forEach(v => el('line', { class: 'whisker', x1: x(r.t) - bw / 2, x2: x(r.t) + bw / 2, y1: y(v), y2: y(v) }, svg));
         el('circle', { class: 'dot', cx: x(r.t), cy: y(r.gap), r: 5 }, svg);
       });
       const n = nc[nc.length - 1];
@@ -220,6 +223,7 @@
     });
     if (n > 1) el('path', { class: 'line', d: pts.map((p, i) => (i ? 'L' : 'M') + x(i) + ',' + y(p.gap)).join('') }, svg);
     pts.forEach((p, i) => {
+      el('rect', { class: 'band', x: x(i) - 7, y: y(p.hi), width: 14, height: y(p.lo) - y(p.hi), rx: 2 }, svg);
       el('line', { class: 'whisker', x1: x(i), x2: x(i), y1: y(p.lo), y2: y(p.hi) }, svg);
       const c = el('circle', { class: 'dot', cx: x(i), cy: y(p.gap), r: 5 }, svg);
       el('text', { x: x(i), y: H - 8, 'text-anchor': 'middle' }, svg).textContent = new Date(p.run + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
