@@ -100,3 +100,4 @@ thead th { position: sticky; top: 0; background: var(--surface-1); font-weight: 
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
 .cols ul { margin: 4px 0 0; padding-left: 18px; font-size: 14px; }
 footer.wrap { padding-top: 8px; padding-bottom: 40px; font-size: 13px; color: var(--text-secondary); }
+.cite { font-size: 14px; }

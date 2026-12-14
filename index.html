@@ -64,7 +64,7 @@
 
   <section class="card prose">
     <h2>Method</h2>
-    <p>The output gap is the <strong>Beveridge-Nelson cycle</strong> in Australian real GDP, taken from a <strong>block-exogenous mixed-frequency Bayesian VAR</strong> (Morley and Wong, 2020). Monthly indicators enter as three columns per quarter (one per month), so the model uses each month's release as it arrives; foreign variables form a block that Australian variables cannot affect.</p>
+    <p>The output gap is the <strong>Beveridge-Nelson cycle</strong> in Australian real GDP, taken from a <strong>block-exogenous mixed-frequency Bayesian VAR</strong> (Morley and Wong, 2020), as set out in <a href="https://doi.org/10.1111/1475-4932.70065">De Gorostiza-Roudnitski (2026, <em>Economic Record</em>)</a>. Monthly indicators enter as three columns per quarter (one per month), so the model uses each month's release as it arrives; foreign variables form a block that Australian variables cannot affect.</p>
     <p><strong>Nowcast.</strong> For a quarter where only some data are out, the model forecasts every variable, measures the surprise in what has been released, and fills in the rest, GDP growth included, with its expected value given that surprise. The output gap for that quarter is the BN cycle from the filled-in quarter, on the same basis as the history. The model is not re-estimated. Bands are the 16th and 84th percentiles over the posterior draws.</p>
     <p><strong>Sample.</strong> 1988Q2 to the last quarter in which every series is observed, usually set by the ABS national accounts release about two months after the quarter ends. A COVID-period variance adjustment is applied from 2020Q1.</p>
     <h3>Data</h3>
@@ -83,6 +83,8 @@
       </div>
     </div>
     <p class="sub">Sources: ABS, RBA, FRED, ANZ-Indeed.</p>
+    <h3>Paper</h3>
+    <p class="cite">De Gorostiza-Roudnitski, G. (2026), What Does a Mixed-Frequency Multivariate Beveridge-Nelson Decomposition Tell us about the Australian Output Gap? <em>Economic Record</em>, 102: 602–633. <a href="https://doi.org/10.1111/1475-4932.70065">https://doi.org/10.1111/1475-4932.70065</a></p>
   </section>
 </main>
 

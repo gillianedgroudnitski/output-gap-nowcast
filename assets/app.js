@@ -37,7 +37,7 @@
     const est = rows.filter(r => r.kind === 'estimate');
     const nc = rows.filter(r => r.kind === 'nowcast');
     const lastEst = est[est.length - 1];
-    if (meta.preview) {
+    if (meta.preview || meta.note) {
       const b = document.getElementById('preview-banner');
       b.textContent = meta.note || 'Preview data.'; b.hidden = false;
     }
@@ -122,7 +122,8 @@
     let lo = Math.min(...rows.map(r => r.lo != null ? Math.min(r.lo, r.gap) : r.gap), 0);
     let hi = Math.max(...rows.map(r => r.hi != null ? Math.max(r.hi, r.gap) : r.gap), 0);
     const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
-    const x = t => m.l + (t - tMin) / Math.max(tMax - tMin, 0.25) * (W - m.l - m.r);
+    const tEnd = tMax + (all.some(r => r.kind === 'nowcast') ? Math.max((tMax - tMin) * 0.02, 0.25) : 0);  // room for the nowcast whisker
+    const x = t => m.l + (t - tMin) / Math.max(tEnd - tMin, 0.25) * (W - m.l - m.r);
     const y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
     const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Line chart of the estimated Australian output gap over time' }, box);
 
