@@ -12,6 +12,18 @@ block-exogenous mixed-frequency BVAR with a Beveridge-Nelson decomposition.
    export_dashboard_data('PATH/TO/output-gap-nowcast', yearlab, gap, NC, yearlab_nc, size(y_mf,2))
    ```
 
+   For the information decomposition chart, also add (after `VAR_parameters` and the nowcast):
+
+   ```matlab
+   exoNames = {'Brent oil price','Commodity prices','US job-loser rate'};
+   domNames = {'Yield spread','Cash rate','ANZ-Indeed job ads','Consumer confidence','Unemployment rate','Employment','Hours worked','Part-time employment','Retail sales','Dwelling approvals','Non-residential approvals'};
+   qNames   = {'US GDP','Trimmed mean inflation','Real GDP'};
+   sectorOf = {'Foreign','Foreign','Foreign','Foreign','Inflation','GDP','Financial','Financial','Labour','Other macro','Labour','Labour','Labour','Labour','Other macro','Other macro','Other macro'};
+   export_info_decomp('PATH/TO/output-gap-nowcast', y_mf, y_mf_ragged, NC, BVAR_obj, VAR_parameters, p, target_var, yearlab, yearlab_nc, exoNames, domNames, qNames, sectorOf)
+   ```
+
+   `sectorOf` follows the order Brent, commodity prices, US job-loser rate, US GDP, trimmed mean, GDP, then the domestic monthly series in `domVars` order.
+
 3. Run `RUN_MONTHLY.m` as usual, then commit and push the `data/` folder.
    The site updates within a couple of minutes.
 
@@ -24,5 +36,6 @@ through the quarter.
 - `index.html`, `assets/` – the site (no build step, no dependencies)
 - `data/` – the numbers the site reads
 - `matlab/export_dashboard_data.m` – writes `data/` from a model run
+- `matlab/export_info_decomp.m` – writes `data/info_decomp*.csv` (information decomposition by sector and by indicator)
 
 Gilliane De Gorostiza-Roudnitski, School of Economics, University of Sydney

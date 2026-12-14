@@ -103,3 +103,28 @@ thead th { position: sticky; top: 0; background: var(--surface-1); font-weight: 
 .cols ul { margin: 4px 0 0; padding-left: 18px; font-size: 14px; }
 footer.wrap { padding-top: 8px; padding-bottom: 40px; font-size: 13px; color: var(--text-secondary); }
 .cite { font-size: 14px; }
+
+/* ---------- information decomposition ---------- */
+.viz-root { --sec-1: #257de0; --sec-2: #f47230; --sec-3: #00b894; --sec-4: #f2a600; --sec-5: #ee7fac; --sec-6: #008a17; --gapline: #191919; }
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root { --sec-1: #338ced; --sec-2: #e76624; --sec-3: #00a888; --sec-4: #d28e05; --sec-5: #e24d8b; --sec-6: #0aac23; --gapline: #efefef; }
+}
+.legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 4px 0 6px; padding: 0; font-size: 13px; color: var(--text-secondary); }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.legend .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.legend .ln { width: 18px; height: 2px; background: var(--gapline); display: inline-block; }
+.seg-bar { stroke: var(--surface-1); stroke-width: 1; }
+.gapline { fill: none; stroke: var(--gapline); stroke-width: 2; stroke-linejoin: round; }
+.gapdot { fill: var(--gapline); stroke: var(--surface-1); stroke-width: 2; }
+.nc-shade { fill: var(--grid); }
+.nc-split { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 14px; }
+.nc-split h3 { font-size: 15px; margin: 0 0 8px; }
+.hbar { display: grid; grid-template-columns: 110px 1fr 64px; align-items: center; gap: 8px; font-size: 13px; margin: 5px 0; }
+.hbar .track { position: relative; height: 14px; }
+.hbar .axis0 { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--axis); }
+.hbar .fill { position: absolute; top: 0; height: 14px; border-radius: 3px; }
+.hbar .v { text-align: right; font-variant-numeric: tabular-nums; }
+.hbar.total { border-top: 1px solid var(--border); padding-top: 6px; font-weight: 600; }
+.table-scroll.short { max-height: 260px; margin: 0; }
+#decomp-vars { font-size: 13px; }
+#decomp-vars th, #decomp-vars td { padding: 5px 8px; }

@@ -32,7 +32,13 @@
     state.rows = parseCSV(g).map(r => ({ q: r.quarter, t: +r.t, gap: num(r.gap), lo: num(r.gap_lo), hi: num(r.gap_hi), kind: r.kind }));
     state.hist = h ? parseCSV(h).map(r => ({ run: r.run_date, q: r.quarter, gap: num(r.gap), lo: num(r.gap_lo), hi: num(r.gap_hi), growth: num(r.growth), glo: num(r.growth_lo), ghi: num(r.growth_hi), nobs: num(r.n_observed), ncol: num(r.n_columns) })) : [];
     state.meta = m;
-    renderTiles(); renderTable(); drawGap(); drawHistory();
+    const [dS, dV] = await Promise.all([
+      fetch('data/info_decomp.csv' + bust).then(r => (r.ok ? r.text() : '')).catch(() => ''),
+      fetch('data/info_decomp_vars.csv' + bust).then(r => (r.ok ? r.text() : '')).catch(() => '')
+    ]);
+    state.dec = dS ? parseDecomp(dS) : null;
+    state.decVars = dV ? parseDecomp(dV) : null;
+    renderTiles(); renderTable(); drawGap(); drawHistory(); renderDecomp();
   }
 
   // ---------- tiles -------------------------------------------------------
@@ -60,9 +66,16 @@
     if (h && h.growth != null) {
       setText('t2-label', 'GDP growth nowcast, ' + h.q);
       setText('t2-value', fmt(h.growth, 2) + '%');
-      setText('t2-sub', 'q/q · 68% band ' + fmt(h.glo, 2) + ' to ' + fmt(h.ghi, 2) + (h.nobs != null && h.ncol ? ' · ' + h.nobs + ' of ' + h.ncol + ' series in' : ''));
+      setText('t2-sub', 'q/q · 68% band ' + fmt(h.glo, 2) + ' to ' + fmt(h.ghi, 2));
     } else {
       setText('t2-value', '–'); setText('t2-sub', 'Appears after the next model run');
+    }
+    if (h && h.nobs != null && h.ncol) {
+      setText('t4-label', 'Data released for ' + h.q);
+      setText('t4-value', h.nobs + ' of ' + h.ncol);
+      setText('t4-sub', 'monthly and quarterly readings in so far');
+    } else {
+      setText('t4-value', '–'); setText('t4-sub', 'Appears after the next model run');
     }
     setText('t3-value', meta.updated ? new Date(meta.updated + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Preview');
     setText('t3-sub', 'Estimation sample ends ' + (meta.sample_end || (lastEst && lastEst.q) || ''));
@@ -231,19 +244,146 @@
       el('rect', { class: 'band', x: x(i) - 7, y: y(p.hi), width: 14, height: y(p.lo) - y(p.hi), rx: 2 }, svg);
       el('line', { class: 'whisker', x1: x(i), x2: x(i), y1: y(p.lo), y2: y(p.hi) }, svg);
       const c = el('circle', { class: 'dot', cx: x(i), cy: y(p.gap), r: 5 }, svg);
-      el('text', { x: x(i), y: H - 8, 'text-anchor': 'middle' }, svg).textContent = new Date(p.run + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+      el('text', { x: x(i), y: H - 8, 'text-anchor': 'middle' }, svg).textContent = new Date(p.run + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) + (p.nobs != null && p.ncol ? ' (' + p.nobs + ' of ' + p.ncol + ' in)' : '');
       const hit = el('circle', { cx: x(i), cy: y(p.gap), r: 14, fill: 'transparent' }, svg);
       hit.addEventListener('pointermove', e => showTip(e, tipNode(fmt(p.gap, 2) + '%', 'Run of ' + p.run, '68% band ' + fmt(p.lo, 2) + ' to ' + fmt(p.hi, 2) + (p.nobs != null ? ' · ' + p.nobs + ' of ' + p.ncol + ' series in' : ''))));
       hit.addEventListener('pointerleave', hideTip);
     });
   }
 
+
+  // ---------- information decomposition ---------------------------------
+  const SECTOR_ORDER = ['Foreign', 'Labour', 'Financial', 'Other macro', 'GDP', 'Inflation'];
+  const VAR_SECTOR = { 'Brent oil price': 'Foreign', 'Commodity prices': 'Foreign', 'US job-loser rate': 'Foreign', 'US GDP': 'Foreign',
+    'Trimmed mean inflation': 'Inflation', 'Real GDP': 'GDP', 'Yield spread': 'Financial', 'Cash rate': 'Financial',
+    'ANZ-Indeed job ads': 'Labour', 'Unemployment rate': 'Labour', 'Employment': 'Labour', 'Hours worked': 'Labour', 'Part-time employment': 'Labour',
+    'Consumer confidence': 'Other macro', 'Retail sales': 'Other macro', 'Dwelling approvals': 'Other macro', 'Non-residential approvals': 'Other macro' };
+  const secColor = name => 'var(--sec-' + (SECTOR_ORDER.indexOf(name) + 1) + ')';
+  state.decRange = '5';
+
+  function parseDecomp(text) {
+    const rows = parseCSV(text);
+    const cols = Object.keys(rows[0] || {}).filter(k => !['quarter', 't', 'kind', 'gap'].includes(k));
+    return { cols, rows: rows.map(r => { const o = { q: r.quarter, t: +r.t, kind: r.kind, gap: +r.gap, v: {} }; cols.forEach(c => { o.v[c] = +r[c]; }); return o; }) };
+  }
+
+  function renderDecomp() {
+    const d = state.dec;
+    const card = document.getElementById('decomp-card');
+    if (!d || !d.rows.length) { card.hidden = true; return; }
+    card.hidden = false;
+    const secs = SECTOR_ORDER.filter(s => d.cols.includes(s)).concat(d.cols.filter(c => !SECTOR_ORDER.includes(c)));
+    state.decSecs = secs;
+    // legend
+    const lg = document.getElementById('decomp-legend'); lg.textContent = '';
+    secs.forEach(sn => { const li = document.createElement('li'); const sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = secColor(sn); li.appendChild(sw); li.appendChild(document.createTextNode(sn)); lg.appendChild(li); });
+    const li = document.createElement('li'); const ln = document.createElement('span'); ln.className = 'ln'; li.appendChild(ln); li.appendChild(document.createTextNode('Output gap')); lg.appendChild(li);
+    drawDecomp();
+    // nowcast (or latest) quarter by sector
+    const last = d.rows[d.rows.length - 1];
+    setText('decomp-nc-title', (last.kind === 'nowcast' ? 'Nowcast ' : '') + last.q + ' by sector');
+    const box = document.getElementById('decomp-nc'); box.textContent = '';
+    const maxAbs = Math.max(Math.abs(last.gap), ...secs.map(sn => Math.abs(last.v[sn]))) || 1;
+    const hbar = (label, v, color, cls) => {
+      const row = document.createElement('div'); row.className = 'hbar' + (cls ? ' ' + cls : '');
+      const l = document.createElement('span'); l.textContent = label; row.appendChild(l);
+      const tr = document.createElement('div'); tr.className = 'track';
+      const ax = document.createElement('span'); ax.className = 'axis0'; tr.appendChild(ax);
+      const f = document.createElement('span'); f.className = 'fill'; f.style.background = color;
+      const wpct = Math.abs(v) / maxAbs * 50; f.style.width = Math.max(wpct, 0.6) + '%'; f.style.left = (v >= 0 ? 50 : 50 - wpct) + '%';
+      tr.appendChild(f); row.appendChild(tr);
+      const val = document.createElement('span'); val.className = 'v'; val.textContent = fmt(v, 2); row.appendChild(val);
+      box.appendChild(row);
+    };
+    secs.forEach(sn => hbar(sn, last.v[sn], secColor(sn)));
+    hbar('Output gap', last.gap, 'var(--gapline)', 'total');
+    // by indicator
+    const tb = document.querySelector('#decomp-vars tbody'); tb.textContent = '';
+    if (state.decVars) {
+      const lv = state.decVars.rows[state.decVars.rows.length - 1];
+      state.decVars.cols.slice().sort((a, b) => Math.abs(lv.v[b]) - Math.abs(lv.v[a])).forEach(c => {
+        const tr = document.createElement('tr');
+        [c, VAR_SECTOR[c] || '', fmt(lv.v[c], 3)].forEach(x => { const td = document.createElement('td'); td.textContent = x; tr.appendChild(td); });
+        tb.appendChild(tr);
+      });
+    }
+    // table
+    const th = document.querySelector('#decomp-table thead'); th.textContent = '';
+    const hr = document.createElement('tr'); ['Quarter', 'Output gap'].concat(secs).forEach(x => { const c = document.createElement('th'); c.textContent = x; hr.appendChild(c); }); th.appendChild(hr);
+    const tbd = document.querySelector('#decomp-table tbody'); tbd.textContent = '';
+    d.rows.slice().reverse().forEach(r => {
+      const tr = document.createElement('tr');
+      [r.q + (r.kind === 'nowcast' ? ' (nowcast)' : ''), fmt(r.gap, 2)].concat(secs.map(sn => fmt(r.v[sn], 2))).forEach(x => { const td = document.createElement('td'); td.textContent = x; tr.appendChild(td); });
+      tbd.appendChild(tr);
+    });
+  }
+
+  function drawDecomp() {
+    const d = state.dec; if (!d) return;
+    const secs = state.decSecs;
+    const box = document.getElementById('decomp-chart'); box.textContent = '';
+    const W = box.clientWidth, H = box.clientHeight, m = { l: 40, r: 16, t: 12, b: 28 };
+    const all = d.rows, tMax = all[all.length - 1].t;
+    let tMin = all[0].t;
+    if (state.decRange === '2005') tMin = 2005;
+    if (state.decRange === '5') tMin = tMax - 5;
+    const rows = all.filter(r => r.t >= tMin - 1e-9);
+    const stack = rows.map(r => {
+      let up = 0, dn = 0;
+      const segs = secs.map(sn => { const v = r.v[sn]; let y0, y1; if (v >= 0) { y0 = up; up += v; y1 = up; } else { y0 = dn; dn += v; y1 = dn; } return { sn, v, y0, y1 }; });
+      return { r, segs, up, dn };
+    });
+    let lo = Math.min(0, ...stack.map(s => Math.min(s.dn, s.r.gap))), hi = Math.max(0, ...stack.map(s => Math.max(s.up, s.r.gap)));
+    const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+    const n = rows.length, slot = (W - m.l - m.r) / n;
+    const bw = Math.max(1, Math.min(slot * 0.72, 28));
+    const xc = i => m.l + slot * (i + 0.5);
+    const y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Stacked bar chart of sector contributions to the output gap by quarter' }, box);
+    rows.forEach((r, i) => { if (r.kind === 'nowcast') el('rect', { class: 'nc-shade', x: xc(i) - slot / 2, y: m.t, width: slot, height: H - m.t - m.b, opacity: 0.6 }, svg); });
+    niceTicks(lo, hi, 5).forEach(v => {
+      el('line', { class: v === 0 ? 'zero' : 'gridline', x1: m.l, x2: W - m.r, y1: y(v), y2: y(v) }, svg);
+      el('text', { x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end' }, svg).textContent = v;
+    });
+    // x labels: years (or every quarter label when few)
+    const every = n <= 24 ? 4 : n <= 80 ? 8 : 20;
+    rows.forEach((r, i) => { if (r.q.endsWith('Q1') && (Math.round(r.t) % (every / 4) === 0)) el('text', { x: xc(i), y: H - 8, 'text-anchor': 'middle' }, svg).textContent = Math.round(r.t); });
+    stack.forEach((s, i) => s.segs.forEach(g => {
+      if (Math.abs(y(g.y1) - y(g.y0)) < 0.3) return;
+      el('rect', { class: 'seg-bar', x: xc(i) - bw / 2, y: Math.min(y(g.y0), y(g.y1)), width: bw, height: Math.abs(y(g.y1) - y(g.y0)), fill: secColor(g.sn), opacity: s.r.kind === 'nowcast' ? 0.75 : 1 }, svg);
+    }));
+    el('path', { class: 'gapline', d: rows.map((r, i) => (i ? 'L' : 'M') + xc(i).toFixed(1) + ',' + y(r.gap).toFixed(1)).join('') }, svg);
+    rows.forEach((r, i) => { if (n <= 40 || i === n - 1) el('circle', { class: 'gapdot', cx: xc(i), cy: y(r.gap), r: n <= 40 ? 3.5 : 4 }, svg); });
+    const lastI = n - 1;
+    if (rows[lastI].kind === 'nowcast') el('text', { class: 'label-strong', x: xc(lastI) - slot / 2 - 4, y: m.t + 12, 'text-anchor': 'end' }, svg).textContent = 'Nowcast';
+    // hover per quarter
+    const hit = el('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent' }, svg);
+    hit.addEventListener('pointermove', evt => {
+      const rect = svg.getBoundingClientRect();
+      const i = Math.max(0, Math.min(n - 1, Math.floor(((evt.clientX - rect.left) * (W / rect.width) - m.l) / slot)));
+      const r = rows[i];
+      const wrap = document.createElement('div');
+      const st = document.createElement('strong'); st.textContent = fmt(r.gap, 2) + '%'; wrap.appendChild(st);
+      const sub = document.createElement('div'); sub.className = 'muted'; sub.textContent = r.q + (r.kind === 'nowcast' ? ' nowcast' : '') + ' · output gap'; wrap.appendChild(sub);
+      secs.slice().sort((a, b) => Math.abs(r.v[b]) - Math.abs(r.v[a])).forEach(sn => {
+        const row = document.createElement('div'); const k = document.createElement('span'); k.className = 'k'; k.style.background = secColor(sn); k.style.height = '8px'; k.style.width = '8px'; k.style.borderRadius = '2px';
+        row.appendChild(k); row.appendChild(document.createTextNode(fmt(r.v[sn], 2) + '  ' + sn)); wrap.appendChild(row);
+      });
+      showTip(evt, wrap);
+    });
+    hit.addEventListener('pointerleave', hideTip);
+  }
+  document.querySelectorAll('#decomp-range button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#decomp-range button').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+    state.decRange = b.dataset.range; drawDecomp();
+  }));
+
   // ---------- controls ---------------------------------------------------
-  document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
-    document.querySelectorAll('.seg button').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+  document.querySelectorAll('.seg:not(#decomp-range) button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.seg:not(#decomp-range) button').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
     state.range = b.dataset.range; drawGap();
   }));
-  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { drawGap(); drawHistory(); }, 120); });
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { drawGap(); drawHistory(); drawDecomp(); }, 120); });
 
   load().catch(err => {
     const b = document.getElementById('preview-banner');
