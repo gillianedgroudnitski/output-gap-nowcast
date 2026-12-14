@@ -128,3 +128,4 @@ footer.wrap { padding-top: 8px; padding-bottom: 40px; font-size: 13px; color: va
 .table-scroll.short { max-height: 260px; margin: 0; }
 #decomp-vars { font-size: 13px; }
 #decomp-vars th, #decomp-vars td { padding: 5px 8px; }
+.backlink { margin: 0 0 18px; font-size: 14px; } .backlink a { text-decoration: none; }
