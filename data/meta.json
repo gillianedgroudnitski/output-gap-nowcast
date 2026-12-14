@@ -1,0 +1,16 @@
+{
+  "preview": true,
+  "updated": null,
+  "sample_end": "2026Q2",
+  "recessions": [
+    [
+      1990.5,
+      1991.1667
+    ],
+    [
+      2020.0,
+      2020.5
+    ]
+  ],
+  "note": "Preview: values read off the chart figures/2MF_BVAR.png (accurate to about 0.1 pp). Replace by running matlab/export_dashboard_data.m."
+}
