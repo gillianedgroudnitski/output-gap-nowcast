@@ -9,7 +9,7 @@ block-exogenous mixed-frequency BVAR with a Beveridge-Nelson decomposition.
 2. Add this line at the end of `RUN_MONTHLY.m`, after the nowcast block:
 
    ```matlab
-   export_dashboard_data('PATH/TO/output-gap-nowcast', yearlab, gap, NC, yearlab_nc, size(y_mf,2))
+   export_dashboard_data('PATH/TO/output-gap-nowcast', yearlab, gap, NC, yearlab_nc, size(y_mf,2), y_mf_ragged, numel(exoVars), numel(qVars))
    ```
 
    For the information decomposition chart, also add (after `VAR_parameters` and the nowcast):

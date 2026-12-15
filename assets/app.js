@@ -70,10 +70,15 @@
     } else {
       setText('t2-value', '–'); setText('t2-sub', 'Appears after the next model run');
     }
-    if (h && h.nobs != null && h.ncol) {
+    const rel = meta.released;
+    if (rel && rel.by_month) {
+      setText('t4-label', 'Monthly indicators in for ' + rel.quarter);
+      setText('t4-value', rel.indicators_any + ' of ' + rel.n_indicators);
+      setText('t4-sub', 'Released per month: ' + rel.months.map((mn, i) => mn + ' ' + rel.by_month[i]).join(', ') + '. Quarterly GDP, inflation and US GDP: ' + (rel.quarterly ? rel.quarterly + ' of ' + rel.n_quarterly : 'not yet out') + '.');
+    } else if (h && h.nobs != null && h.ncol) {
       setText('t4-label', 'Data released for ' + h.q);
       setText('t4-value', h.nobs + ' of ' + h.ncol);
-      setText('t4-sub', 'monthly and quarterly readings in so far');
+      setText('t4-sub', 'model inputs: each monthly series counts once per month, plus 3 quarterly series');
     } else {
       setText('t4-value', '–'); setText('t4-sub', 'Appears after the next model run');
     }
@@ -244,9 +249,9 @@
       el('rect', { class: 'band', x: x(i) - 7, y: y(p.hi), width: 14, height: y(p.lo) - y(p.hi), rx: 2 }, svg);
       el('line', { class: 'whisker', x1: x(i), x2: x(i), y1: y(p.lo), y2: y(p.hi) }, svg);
       const c = el('circle', { class: 'dot', cx: x(i), cy: y(p.gap), r: 5 }, svg);
-      el('text', { x: x(i), y: H - 8, 'text-anchor': 'middle' }, svg).textContent = new Date(p.run + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) + (p.nobs != null && p.ncol ? ' (' + p.nobs + ' of ' + p.ncol + ' in)' : '');
+      el('text', { x: x(i), y: H - 8, 'text-anchor': 'middle' }, svg).textContent = new Date(p.run + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) + (p.nobs != null && p.ncol ? ' (' + p.nobs + ' of ' + p.ncol + ' inputs)' : '');
       const hit = el('circle', { cx: x(i), cy: y(p.gap), r: 14, fill: 'transparent' }, svg);
-      hit.addEventListener('pointermove', e => showTip(e, tipNode(fmt(p.gap, 2) + '%', 'Run of ' + p.run, '68% band ' + fmt(p.lo, 2) + ' to ' + fmt(p.hi, 2) + (p.nobs != null ? ' · ' + p.nobs + ' of ' + p.ncol + ' series in' : ''))));
+      hit.addEventListener('pointermove', e => showTip(e, tipNode(fmt(p.gap, 2) + '%', 'Run of ' + p.run, '68% band ' + fmt(p.lo, 2) + ' to ' + fmt(p.hi, 2) + (p.nobs != null ? ' · ' + p.nobs + ' of ' + p.ncol + ' model inputs released' : ''))));
       hit.addEventListener('pointerleave', hideTip);
     });
   }

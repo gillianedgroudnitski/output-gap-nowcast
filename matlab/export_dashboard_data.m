@@ -1,9 +1,12 @@
-function export_dashboard_data(siteDir, yearlab, gap, NC, yearlab_nc, nCols)
+function export_dashboard_data(siteDir, yearlab, gap, NC, yearlab_nc, nCols, y_ragged, nExoM, nQ)
 % EXPORT_DASHBOARD_DATA  Write the output gap and nowcast for the dashboard.
 %
 % Run at the end of RUN_MONTHLY.m, after the nowcast block:
 %
-%   export_dashboard_data('../output-gap-nowcast', yearlab, gap, NC, yearlab_nc, size(y_mf,2))
+%   export_dashboard_data('../output-gap-nowcast', yearlab, gap, NC, yearlab_nc, size(y_mf,2), y_mf_ragged, numel(exoVars), numel(qVars))
+%
+% The last three arguments are optional; with them the site shows how many
+% monthly indicators are in for the nowcast quarter, month by month.
 %
 % siteDir is your local clone of the dashboard repository. Then commit and
 % push the data/ folder; GitHub Pages updates within a minute or two.
@@ -52,6 +55,17 @@ function export_dashboard_data(siteDir, yearlab, gap, NC, yearlab_nc, nCols)
     meta.sample_end = qlabel(yearlab(end));
     meta.recessions = [1990.5 1991+2/12; 2020 2020.5];   % as in NBERbc.m
     meta.note       = '';
+    if nargin >= 9 && ~isempty(y_ragged)
+        o  = ~isnan(y_ragged(1,:));
+        nH = (numel(o) - nQ)/3;                       % monthly series in total
+        nD = nH - nExoM;
+        M  = [reshape(o(1:3*nExoM), nExoM, 3); reshape(o(3*nExoM+nQ+1:end), nD, 3)];
+        qq = round(4*yearlab_nc(1));  m1 = 3*mod(qq,4) + 1;
+        mn = {'Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'};
+        meta.released = struct('quarter', qlabel(yearlab_nc(1)), 'n_indicators', nH, ...
+            'indicators_any', sum(any(M,2)), 'months', {mn(m1:m1+2)}, 'by_month', sum(M,1), ...
+            'n_quarterly', nQ, 'quarterly', sum(o(3*nExoM+(1:nQ))));
+    end
     fid = fopen(fullfile(dataDir, 'meta.json'), 'w');
     fprintf(fid, '%s', jsonencode(meta));
     fclose(fid);

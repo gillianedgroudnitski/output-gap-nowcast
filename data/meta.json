@@ -1,1 +1,1 @@
-{"preview":false,"updated":"2026-12-14","sample_end":"2026Q3","recessions":[[1990.5,1991.1666666666668],[2020,2020.5]],"note":""}
+{"preview": false, "updated": "2026-12-14", "sample_end": "2026Q3", "recessions": [[1990.5, 1991.1666666666667], [2020, 2020.5]], "note": "", "released": {"quarter": "2026Q4", "n_indicators": 14, "indicators_any": 13, "months": ["Oct", "Nov", "Dec"], "by_month": [13, 4, 0], "n_quarterly": 3, "quarterly": 0, "missing_any": ["ANZ-Indeed job ads"]}}
