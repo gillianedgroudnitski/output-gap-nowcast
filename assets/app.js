@@ -80,13 +80,6 @@
       setText('t1-sub', lastEst.gap >= 0 ? 'Output above trend' : 'Output below trend');
     }
     const h = (hist || []).slice(-1)[0];
-    if (h && h.growth != null) {
-      setText('t2-label', 'GDP growth nowcast, ' + h.q);
-      setText('t2-value', fmt(h.growth, 2) + '%');
-      setText('t2-sub', 'quarter on quarter');
-    } else {
-      setText('t2-value', '–'); setText('t2-sub', 'Appears after the next model run');
-    }
     const rel = meta.released;
     if (rel && rel.by_month) {
       setText('t4-label', 'Monthly indicators in for ' + rel.quarter);
@@ -264,7 +257,7 @@
     // one row per update date (the last run that day), newest first
     const byDay = new Map(); (hist || []).forEach(h => byDay.set(h.run + '|' + h.q, h));
     const hrows = [...byDay.values()].reverse();
-    fillTable('#nchist-table', hrows.map(h => [new Date(h.run + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }), h.q, fmt(h.gap, 2), h.growth == null ? '' : fmt(h.growth, 2)]));
+    fillTable('#nchist-table', hrows.map(h => [new Date(h.run + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }), h.q, fmt(h.gap, 2)]));
     document.getElementById('hist-box').hidden = !hrows.length;
   }
 
