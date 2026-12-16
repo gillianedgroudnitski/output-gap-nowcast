@@ -129,3 +129,18 @@ footer.wrap { padding-top: 8px; padding-bottom: 40px; font-size: 13px; color: va
 #decomp-vars { font-size: 13px; }
 #decomp-vars th, #decomp-vars td { padding: 5px 8px; }
 .backlink { margin: 0 0 18px; font-size: 14px; } .backlink a { text-decoration: none; }
+
+/* ---------- headline under chart, details boxes ---------- */
+.headline { text-align: center; margin: 10px 0 6px; }
+.headline p { margin: 2px 0; }
+.hl-updated { font-size: 13px; color: var(--text-secondary); }
+.hl-main { font-size: 20px; font-weight: 700; }
+.hl-second { font-size: 16px; color: var(--text-secondary); }
+.dl-btn { display: inline-block; margin-top: 10px; padding: 8px 18px; border-radius: 8px; background: var(--series-1); color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; }
+.more { border-top: 1px solid var(--border); padding: 10px 0 4px; }
+.more summary { cursor: pointer; list-style: revert; }
+.more summary h3 { display: inline; font-size: 16px; margin: 0; }
+.more .table-scroll { max-height: 420px; }
+#ind-table, #nchist-table { font-size: 13px; }
+#ind-table td, #ind-table th { padding: 5px 8px; text-align: left; }
+#ind-table td:nth-child(4), #ind-table td:nth-child(5) { text-align: right; }
