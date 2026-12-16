@@ -45,6 +45,21 @@
 
   // ---------- tiles -------------------------------------------------------
   function setText(id, s) { document.getElementById(id).textContent = s; }
+  // indicators with no data yet for quarter q ('2026Q4'), from data/indicators.csv
+  function notYetOut(q) {
+    const [qy, qn] = q.split('Q').map(Number);
+    const first = qy * 12 + (qn - 1) * 3;                  // first month of the quarter
+    const MON = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
+    const out = [];
+    (state.ind || []).forEach(r => {
+      const p = r.latest_period || '';
+      let missing;
+      if (r.frequency === 'Quarterly') { const [y, n] = p.split('Q').map(Number); missing = y * 4 + n < qy * 4 + qn; }
+      else { const [m, y] = p.split(' '); missing = Number(y) * 12 + MON[m] < first; }
+      if (missing) out.push(r.indicator);
+    });
+    return out.length ? out : ['none'];
+  }
   function renderTiles() {
     const { rows, meta, hist } = state;
     const est = rows.filter(r => r.kind === 'estimate');
@@ -76,7 +91,7 @@
     if (rel && rel.by_month) {
       setText('t4-label', 'Monthly indicators in for ' + rel.quarter);
       setText('t4-value', rel.indicators_any + ' of ' + rel.n_indicators);
-      setText('t4-sub', 'have at least one month of data for the quarter');
+      setText('t4-sub', 'Not yet out: ' + notYetOut(rel.quarter).join(', ') + '.');
     } else if (h && h.nobs != null && h.ncol) {
       setText('t4-label', 'Data released for ' + h.q);
       setText('t4-value', h.nobs + ' of ' + h.ncol);
