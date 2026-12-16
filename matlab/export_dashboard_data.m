@@ -13,7 +13,7 @@ function export_dashboard_data(siteDir, yearlab, gap, NC, yearlab_nc, nCols, y_r
 %
 % Writes (all under siteDir/data):
 %   output_gap.csv       full history (kind = estimate) and the nowcast
-%                        quarter(s) (kind = nowcast) with 16th-84th bands
+%                        quarter(s) (kind = nowcast)
 %   nowcast_history.csv  one row per nowcast quarter per run, APPENDED, so the
 %                        site can show how the nowcast moved as data arrived
 %   meta.json            run date, sample end, recession dates
@@ -25,13 +25,12 @@ function export_dashboard_data(siteDir, yearlab, gap, NC, yearlab_nc, nCols, y_r
 
     % ---------- output_gap.csv ---------------------------------------------
     fid = fopen(fullfile(dataDir, 'output_gap.csv'), 'w');
-    fprintf(fid, 'quarter,t,gap,gap_lo,gap_hi,kind\n');
+    fprintf(fid, 'quarter,t,gap,kind\n');
     for i = 1:numel(gap)
-        fprintf(fid, '%s,%.2f,%.4f,,,estimate\n', qlabel(yearlab(i)), yearlab(i), gap(i));
+        fprintf(fid, '%s,%.2f,%.4f,estimate\n', qlabel(yearlab(i)), yearlab(i), gap(i));
     end
     for r = 1:numel(yearlab_nc)
-        fprintf(fid, '%s,%.2f,%.4f,%.4f,%.4f,nowcast\n', qlabel(yearlab_nc(r)), yearlab_nc(r), ...
-            NC.gap(r), NC.gap_bands(r,1), NC.gap_bands(r,3));
+        fprintf(fid, '%s,%.2f,%.4f,nowcast\n', qlabel(yearlab_nc(r)), yearlab_nc(r), NC.gap(r));
     end
     fclose(fid);
 

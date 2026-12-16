@@ -46,7 +46,7 @@
     <div class="card-head">
       <div>
         <h2>Estimated output gap</h2>
-        <p class="sub">Per cent deviation of real GDP from trend. Shaded bars mark recessions; the dashed segment is the nowcast and the orange band its 16th to 84th percentile range.</p>
+        <p class="sub">Per cent deviation of real GDP from trend. Shaded bars mark recessions; the dashed segment and dot are the nowcast for the quarter in progress.</p>
       </div>
       <div class="seg" role="group" aria-label="Time range">
         <button data-range="all" aria-pressed="true">All</button>
@@ -55,9 +55,15 @@
       </div>
     </div>
     <div class="chart" id="gap-chart"></div>
+    <div class="headline">
+      <p class="hl-updated" id="hl-updated"></p>
+      <p class="hl-main" id="hl-main"></p>
+      <p class="hl-second" id="hl-second"></p>
+      <a class="dl-btn" href="data/output_gap.csv" download>Download output gap (CSV)</a>
+    </div>
     <details class="table-view">
       <summary>Show data table</summary>
-      <div class="table-scroll"><table id="gap-table"><thead><tr><th>Quarter</th><th>Output gap (%)</th><th>16th pct</th><th>84th pct</th><th>Type</th></tr></thead><tbody></tbody></table></div>
+      <div class="table-scroll"><table id="gap-table"><thead><tr><th>Quarter</th><th>Output gap (%)</th><th>Type</th></tr></thead><tbody></tbody></table></div>
       <p class="sub"><a href="data/output_gap.csv" download>Download CSV</a></p>
     </details>
   </section>
@@ -93,16 +99,33 @@
     </details>
   </section>
 
-  <section class="card" id="history-card" hidden>
-    <h2>How the nowcast has moved</h2>
-    <p class="sub">Each point is the nowcast for the quarter, from one monthly run, as more of the quarter's data were released.</p>
-    <div class="chart short" id="history-chart"></div>
+
+  <section class="card prose" id="about">
+    <h2>About the estimates</h2>
+    <p>Nowcasts of the Australian output gap are calculated following the approach in <a href="https://doi.org/10.1111/1475-4932.70065">De Gorostiza-Roudnitski (2026, <em>Economic Record</em>)</a>, which applies the multivariate Beveridge-Nelson decomposition of <a href="https://doi.org/10.1002/jae.2733">Morley and Wong (2020)</a> to a mixed-frequency Bayesian VAR, in the spirit of the US output gap nowcasts of <a href="https://doi.org/10.1016/j.jeconom.2020.08.011">Berger, Morley and Wong (2023)</a>. Please cite the paper when referring to these estimates.</p>
+    <p><strong>Reading the chart.</strong> The solid line is the estimated output gap up to and including the latest quarter for which the ABS has published real GDP. The dashed segment and dot extend it to the quarter in progress: the nowcast, based on the monthly indicators released so far for that quarter. Hover over or tap the chart to see exact values. Positive values mean output is above trend; negative values mean it is below.</p>
+    <p><strong>Updates.</strong> The estimates are updated after major Australian data releases, usually a few times a month. The date of the latest update is shown below the chart. Model parameters are estimated on the full sample for which real GDP has been published (from 1988Q2), with a variance adjustment for the COVID quarters from 2020Q1; the nowcast uses those parameters and is not re-estimated within the quarter.</p>
+    <p><strong>Data file.</strong> The output gap file has four columns: (1) the quarter, (2) the quarter as a decimal year, (3) the output gap estimate (% of trend GDP), and (4) whether the value is an estimate (real GDP published) or a nowcast (real GDP not yet published).</p>
+
+    <details class="more" id="indicators-box">
+      <summary><h3>Indicators</h3></summary>
+      <p class="sub">The most recent values of the indicators that feed into the estimates, from the latest update. Data are revised by the statistical agencies over time; retail sales after June 2025 are extended with the growth of the ABS Monthly Household Spending Indicator, and dwelling approvals are seasonally adjusted from the original series.</p>
+      <div class="table-scroll"><table id="ind-table"><thead><tr><th>Indicator</th><th>Sector</th><th>Latest</th><th>Value</th><th>Previous</th><th>Units</th><th>Enters model as</th><th>Source</th></tr></thead><tbody></tbody></table></div>
+      <p class="sub"><a href="data/indicators.csv" download>Download indicators (CSV)</a></p>
+    </details>
+
+    <details class="more" id="hist-box">
+      <summary><h3>Historical nowcasts</h3></summary>
+      <p class="sub">Each update's nowcast for the quarter in progress, newest first.</p>
+      <div class="table-scroll"><table id="nchist-table"><thead><tr><th>Date of update</th><th>Quarter</th><th>Output gap nowcast (%)</th><th>GDP growth nowcast (% q/q)</th></tr></thead><tbody></tbody></table></div>
+      <p class="sub"><a href="data/nowcast_history.csv" download>Download historical nowcasts (CSV)</a></p>
+    </details>
   </section>
 
   <section class="card prose">
     <h2>Method</h2>
     <p>The output gap is the <strong>Beveridge-Nelson cycle</strong> in Australian real GDP, taken from a <strong>block-exogenous mixed-frequency Bayesian VAR</strong> (Morley and Wong, 2020), as set out in <a href="https://doi.org/10.1111/1475-4932.70065">De Gorostiza-Roudnitski (2026, <em>Economic Record</em>)</a>. Monthly indicators enter as three columns per quarter (one per month), so the model uses each month's release as it arrives; foreign variables form a block that Australian variables cannot affect.</p>
-    <p><strong>Nowcast.</strong> For a quarter where only some data are out, the model forecasts every variable, measures the surprise in what has been released, and fills in the rest, GDP growth included, with its expected value given that surprise. The output gap for that quarter is the BN cycle from the filled-in quarter, on the same basis as the history. The model is not re-estimated. Bands are the 16th and 84th percentiles over the posterior draws.</p>
+    <p><strong>Nowcast.</strong> For a quarter where only some data are out, the model forecasts every variable, measures the surprise in what has been released, and fills in the rest, GDP growth included, with its expected value given that surprise. The output gap for that quarter is the BN cycle from the filled-in quarter, on the same basis as the history. The model is not re-estimated.</p>
     <p><strong>Sample.</strong> 1988Q2 to the last quarter in which every series is observed, usually set by the ABS national accounts release about two months after the quarter ends. A COVID-period variance adjustment is applied from 2020Q1.</p>
     <p><strong>Information decomposition.</strong> The BN cycle is a weighted sum of the model's past and current forecast errors in every series, so each quarter's output gap splits exactly into contributions from each indicator's news (Morley and Wong, 2020). Indicators are grouped into sectors and the three monthly readings of a series are added together. For the nowcast quarter, the news is credited only to the series already released.</p>
     <h3>Data</h3>
@@ -121,8 +144,11 @@
       </div>
     </div>
     <p class="sub">Sources: ABS, RBA, FRED, ANZ-Indeed.</p>
-    <h3>Paper</h3>
+    <h3>References</h3>
     <p class="cite">De Gorostiza-Roudnitski, G. (2026), What Does a Mixed-Frequency Multivariate Beveridge-Nelson Decomposition Tell us about the Australian Output Gap? <em>Economic Record</em>, 102: 602–633. <a href="https://doi.org/10.1111/1475-4932.70065">https://doi.org/10.1111/1475-4932.70065</a></p>
+    <p class="cite">Morley, J. and Wong, B. (2020), Estimating and Accounting for the Output Gap with Large Bayesian Vector Autoregressions. <em>Journal of Applied Econometrics</em>, 35: 1–18. <a href="https://doi.org/10.1002/jae.2733">https://doi.org/10.1002/jae.2733</a></p>
+    <p class="cite">Berger, T., Morley, J. and Wong, B. (2023), Nowcasting the Output Gap. <em>Journal of Econometrics</em>, 232: 18–34. <a href="https://doi.org/10.1016/j.jeconom.2020.08.011">https://doi.org/10.1016/j.jeconom.2020.08.011</a></p>
+    <p class="sub">These estimates are research output and are revised as data and the model are updated. They are not investment advice.</p>
   </section>
 </main>
 

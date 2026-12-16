@@ -38,7 +38,9 @@
     ]);
     state.dec = dS ? parseDecomp(dS) : null;
     state.decVars = dV ? parseDecomp(dV) : null;
-    renderTiles(); renderTable(); drawGap(); drawHistory(); renderDecomp();
+    const ind = await fetch('data/indicators.csv' + bust).then(r => (r.ok ? r.text() : '')).catch(() => '');
+    state.ind = ind ? parseCSVQuoted(ind) : [];
+    renderTiles(); renderTable(); drawGap(); renderDecomp(); renderDetails();
   }
 
   // ---------- tiles -------------------------------------------------------
@@ -56,7 +58,7 @@
       const n = nc[nc.length - 1];
       setText('t1-label', 'Output gap nowcast, ' + n.q);
       setText('t1-value', fmt(n.gap, 2) + '%');
-      setText('t1-sub', '68% band ' + fmt(n.lo, 2) + ' to ' + fmt(n.hi, 2) + ' · last estimate ' + lastEst.q + ': ' + fmt(lastEst.gap, 2) + '%');
+      setText('t1-sub', 'Latest estimate with GDP, ' + lastEst.q + ': ' + fmt(lastEst.gap, 2) + '%');
     } else if (lastEst) {
       setText('t1-label', 'Output gap, ' + lastEst.q);
       setText('t1-value', fmt(lastEst.gap, 2) + '%');
@@ -66,7 +68,7 @@
     if (h && h.growth != null) {
       setText('t2-label', 'GDP growth nowcast, ' + h.q);
       setText('t2-value', fmt(h.growth, 2) + '%');
-      setText('t2-sub', 'q/q · 68% band ' + fmt(h.glo, 2) + ' to ' + fmt(h.ghi, 2));
+      setText('t2-sub', 'quarter on quarter');
     } else {
       setText('t2-value', '–'); setText('t2-sub', 'Appears after the next model run');
     }
@@ -74,7 +76,7 @@
     if (rel && rel.by_month) {
       setText('t4-label', 'Monthly indicators in for ' + rel.quarter);
       setText('t4-value', rel.indicators_any + ' of ' + rel.n_indicators);
-      setText('t4-sub', 'Released per month: ' + rel.months.map((mn, i) => mn + ' ' + rel.by_month[i]).join(', ') + '. Quarterly GDP, inflation and US GDP: ' + (rel.quarterly ? rel.quarterly + ' of ' + rel.n_quarterly : 'not yet out') + '.');
+      setText('t4-sub', 'have at least one month of data for the quarter');
     } else if (h && h.nobs != null && h.ncol) {
       setText('t4-label', 'Data released for ' + h.q);
       setText('t4-value', h.nobs + ' of ' + h.ncol);
@@ -90,7 +92,7 @@
     const tb = document.querySelector('#gap-table tbody'); tb.textContent = '';
     state.rows.slice().reverse().forEach(r => {
       const tr = document.createElement('tr');
-      [r.q, fmt(r.gap, 2), r.lo == null ? '' : fmt(r.lo, 2), r.hi == null ? '' : fmt(r.hi, 2), r.kind === 'nowcast' ? 'Nowcast' : 'Estimate'].forEach(v => {
+      [r.q, fmt(r.gap, 2), r.kind === 'nowcast' ? 'Nowcast' : 'Estimate'].forEach(v => {
         const td = document.createElement('td'); td.textContent = v; tr.appendChild(td);
       });
       tb.appendChild(tr);
@@ -142,10 +144,10 @@
     const rows = all.filter(r => r.t >= tMin - 1e-9);
     const est = rows.filter(r => r.kind === 'estimate');
     const nc = rows.filter(r => r.kind === 'nowcast');
-    let lo = Math.min(...rows.map(r => r.lo != null ? Math.min(r.lo, r.gap) : r.gap), 0);
-    let hi = Math.max(...rows.map(r => r.hi != null ? Math.max(r.hi, r.gap) : r.gap), 0);
+    let lo = Math.min(...rows.map(r => r.gap), 0);
+    let hi = Math.max(...rows.map(r => r.gap), 0);
     const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
-    const tEnd = tMax + (all.some(r => r.kind === 'nowcast') ? Math.max((tMax - tMin) * 0.025, 0.25) : 0);  // room for the nowcast whisker
+    const tEnd = tMax + (all.some(r => r.kind === 'nowcast') ? Math.max((tMax - tMin) * 0.01, 0.1) : 0);  // room for the nowcast whisker
     const x = t => m.l + (t - tMin) / Math.max(tEnd - tMin, 0.25) * (W - m.l - m.r);
     const y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
     const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Line chart of the estimated Australian output gap over time' }, box);
@@ -153,7 +155,7 @@
     // label sits above everything plotted in the last ~5 years so it never crosses the line
     function labelY(t1, v) {
       const near = rows.filter(r => r.t >= t1 - 5);
-      const top = Math.max(v, ...near.map(r => (r.hi != null ? r.hi : r.gap)));
+      const top = Math.max(v, ...near.map(r => r.gap));
       return Math.max(y(top) - 12, m.t + 10);
     }
     // recessions
@@ -180,19 +182,12 @@
     if (nc.length && est.length) {
       const last = est[est.length - 1];
       const pts = [last].concat(nc);
-      const top = pts.map(r => [x(r.t), y(r.hi != null ? r.hi : r.gap)]);
-      const bot = pts.map(r => [x(r.t), y(r.lo != null ? r.lo : r.gap)]).reverse();
-      el('path', { class: 'band', d: 'M' + top.concat(bot).map(p => p.map(n => n.toFixed(1)).join(',')).join('L') + 'Z' }, svg);
       el('path', { class: 'line nc', d: pts.map((r, i) => (i ? 'L' : 'M') + x(r.t).toFixed(1) + ',' + y(r.gap).toFixed(1)).join('') }, svg);
       nc.forEach(r => {
-        const bw = Math.max(12, x(r.t + 0.25) - x(r.t));     // band drawn as a bar so it reads at any zoom
-        el('rect', { class: 'band', x: x(r.t) - bw / 2, y: y(r.hi), width: bw, height: y(r.lo) - y(r.hi), rx: 2 }, svg);
-        el('line', { class: 'whisker', x1: x(r.t), x2: x(r.t), y1: y(r.lo), y2: y(r.hi) }, svg);
-        [r.lo, r.hi].forEach(v => el('line', { class: 'whisker', x1: x(r.t) - bw / 2, x2: x(r.t) + bw / 2, y1: y(v), y2: y(v) }, svg));
         el('circle', { class: 'dot', cx: x(r.t), cy: y(r.gap), r: 5 }, svg);
       });
       const n = nc[nc.length - 1];
-      const lab = el('text', { class: 'label-strong', x: x(n.t), y: labelY(n.t, n.hi), 'text-anchor': 'end' }, svg);
+      const lab = el('text', { class: 'label-strong', x: x(n.t), y: labelY(n.t, n.gap), 'text-anchor': 'end' }, svg);
       lab.textContent = 'Nowcast ' + n.q + ': ' + fmt(n.gap, 2) + '%';
     } else if (est.length) {
       const r = est[est.length - 1];
@@ -216,46 +211,47 @@
       xh.setAttribute('visibility', 'visible'); hv.setAttribute('visibility', 'visible');
       xh.setAttribute('x1', x(r.t)); xh.setAttribute('x2', x(r.t));
       hv.setAttribute('cx', x(r.t)); hv.setAttribute('cy', y(r.gap));
-      const extra = r.kind === 'nowcast' ? 'Nowcast · 68% band ' + fmt(r.lo, 2) + ' to ' + fmt(r.hi, 2) : 'Estimate';
+      const extra = r.kind === 'nowcast' ? 'Nowcast (GDP not yet published)' : 'Estimate';
       showTip(evt, tipNode(fmt(r.gap, 2) + '%', r.q, extra));
     }
     hit.addEventListener('pointermove', move);
     hit.addEventListener('pointerleave', () => { hideTip(); xh.setAttribute('visibility', 'hidden'); hv.setAttribute('visibility', 'hidden'); });
   }
 
-  // ---------- nowcast history -------------------------------------------
-  function drawHistory() {
-    const h = state.hist || [];
-    const card = document.getElementById('history-card');
-    if (!h.length) { card.hidden = true; return; }
-    const q = h[h.length - 1].q;
-    const pts = h.filter(r => r.q === q);
-    card.hidden = false;
-    card.querySelector('h2').textContent = 'How the ' + q + ' nowcast has moved';
-    const box = document.getElementById('history-chart'); box.textContent = '';
-    const W = box.clientWidth, H = box.clientHeight, m = { l: 40, r: 16, t: 14, b: 28 };
-    const lo0 = Math.min(0, ...pts.map(p => p.lo)), hi0 = Math.max(0, ...pts.map(p => p.hi));
-    const pad = (hi0 - lo0) * 0.1 || 0.5, lo = lo0 - pad, hi = hi0 + pad;
-    const n = pts.length;
-    const x = i => m.l + (n === 1 ? 0.5 : i / (n - 1)) * (W - m.l - m.r - 40) + 20;
-    const y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
-    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Nowcast of the output gap by model run date' }, box);
-    niceTicks(lo, hi, 4).forEach(v => {
-      el('line', { class: v === 0 ? 'zero' : 'gridline', x1: m.l, x2: W - m.r, y1: y(v), y2: y(v) }, svg);
-      el('text', { x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end' }, svg).textContent = v;
-    });
-    if (n > 1) el('path', { class: 'line', d: pts.map((p, i) => (i ? 'L' : 'M') + x(i) + ',' + y(p.gap)).join('') }, svg);
-    pts.forEach((p, i) => {
-      el('rect', { class: 'band', x: x(i) - 7, y: y(p.hi), width: 14, height: y(p.lo) - y(p.hi), rx: 2 }, svg);
-      el('line', { class: 'whisker', x1: x(i), x2: x(i), y1: y(p.lo), y2: y(p.hi) }, svg);
-      const c = el('circle', { class: 'dot', cx: x(i), cy: y(p.gap), r: 5 }, svg);
-      el('text', { x: x(i), y: H - 8, 'text-anchor': 'middle' }, svg).textContent = new Date(p.run + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short' }) + (p.nobs != null && p.ncol ? ' (' + p.nobs + ' of ' + p.ncol + ' inputs)' : '');
-      const hit = el('circle', { cx: x(i), cy: y(p.gap), r: 14, fill: 'transparent' }, svg);
-      hit.addEventListener('pointermove', e => showTip(e, tipNode(fmt(p.gap, 2) + '%', 'Run of ' + p.run, '68% band ' + fmt(p.lo, 2) + ' to ' + fmt(p.hi, 2) + (p.nobs != null ? ' · ' + p.nobs + ' of ' + p.ncol + ' model inputs released' : ''))));
-      hit.addEventListener('pointerleave', hideTip);
-    });
+  // ---------- headline, indicators, historical nowcasts ------------------
+  function parseCSVQuoted(text) {
+    const out = []; let row = [], cur = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) { if (c === '"' && text[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') q = false; else cur += c; }
+      else if (c === '"') q = true;
+      else if (c === ',') { row.push(cur); cur = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cur); out.push(row); row = []; cur = ''; }
+      else cur += c;
+    }
+    if (cur !== '' || row.length) { row.push(cur); out.push(row); }
+    const head = out.shift();
+    return out.filter(r => r.length > 1).map(r => Object.fromEntries(head.map((h, i) => [h, r[i] || ''])));
   }
-
+  function fillTable(sel, rows) {
+    const tb = document.querySelector(sel + ' tbody'); tb.textContent = '';
+    rows.forEach(cells => { const tr = document.createElement('tr'); cells.forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); }); tb.appendChild(tr); });
+  }
+  function renderDetails() {
+    const { rows, meta, hist } = state;
+    const est = rows.filter(r => r.kind === 'estimate'), nc = rows.filter(r => r.kind === 'nowcast');
+    const lastEst = est[est.length - 1], n = nc[nc.length - 1];
+    if (meta.updated) setText('hl-updated', 'Last updated: ' + new Date(meta.updated + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }));
+    if (n) setText('hl-main', 'Output gap ' + n.q + ': ' + fmt(n.gap, 2) + '% (nowcast)');
+    if (lastEst) setText(n ? 'hl-second' : 'hl-main', 'Output gap ' + lastEst.q + ': ' + fmt(lastEst.gap, 2) + '% (GDP published)');
+    fillTable('#ind-table', (state.ind || []).map(r => [r.indicator, r.sector, r.latest_period, r.latest_value, r.previous_value, r.units, r.model_transformation, r.source]));
+    document.getElementById('indicators-box').hidden = !(state.ind && state.ind.length);
+    // one row per update date (the last run that day), newest first
+    const byDay = new Map(); (hist || []).forEach(h => byDay.set(h.run + '|' + h.q, h));
+    const hrows = [...byDay.values()].reverse();
+    fillTable('#nchist-table', hrows.map(h => [new Date(h.run + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' }), h.q, fmt(h.gap, 2), h.growth == null ? '' : fmt(h.growth, 2)]));
+    document.getElementById('hist-box').hidden = !hrows.length;
+  }
 
   // ---------- information decomposition ---------------------------------
   const SECTOR_ORDER = ['Foreign', 'Labour', 'Financial', 'Other macro', 'GDP', 'Inflation'];
@@ -388,7 +384,7 @@
     document.querySelectorAll('.seg:not(#decomp-range) button').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
     state.range = b.dataset.range; drawGap();
   }));
-  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { drawGap(); drawHistory(); drawDecomp(); }, 120); });
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { drawGap(); drawDecomp(); }, 120); });
 
   load().catch(err => {
     const b = document.getElementById('preview-banner');
