@@ -61,6 +61,8 @@ a { color: var(--series-1); }
 .tile-value { font-size: 36px; font-weight: 650; margin: 2px 0; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 .tile-value.small { font-size: 24px; padding: 6px 0; }
 .tile-sub { font-size: 13px; color: var(--text-secondary); margin: 0; min-height: 1.2em; }
+.tile-sub .line { display: block; }
+.tile-sub .line + .line { margin-top: 3px; }
 
 .card { padding: 20px 20px 16px; margin-bottom: 14px; }
 .card-head { display: flex; gap: 16px; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; margin-bottom: 8px; }
