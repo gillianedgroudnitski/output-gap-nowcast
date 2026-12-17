@@ -102,20 +102,21 @@
       cap.textContent = 'Indicators out, by the period the data refer to:';
       sub.appendChild(cap);
       rel.months.forEach((m, i) => row(m + ' ' + yr, rel.by_month[i] + ' of ' + rel.n_indicators + ' monthly'));
-      row(rel.quarter, rel.quarterly + ' of ' + rel.n_quarterly + ' quarterly');
-      sub.appendChild(tbl);
       const pi = state.pinf;
-      if (pi && pi.value != null && pi.quarter === rel.quarter) {
-        const n = document.createElement('span'); n.className = 'line';
-        n.textContent = 'Quarterly inflation for ' + rel.quarter + ' is provisional: ' + pi.value.toFixed(2) +
-          '% q/q, from the monthly CPI (' + pi.months.join(', ') + ' so far).';
-        sub.appendChild(n);
-      }
+      const piOn = pi && pi.value != null && pi.quarter === rel.quarter;
+      row(rel.quarter, rel.quarterly + ' of ' + rel.n_quarterly + ' quarterly' + (piOn ? '*' : ''));
+      sub.appendChild(tbl);
       const mMissing = notYetOut(rel.quarter, 'Monthly');
       if (mMissing.length) {
         const n = document.createElement('span'); n.className = 'line';
         n.textContent = 'No ' + rel.quarter + ' data yet: ' + mMissing.join(', ') + '.';
         sub.appendChild(n);
+      }
+      if (piOn) {
+        const f = document.createElement('span'); f.className = 'line footnote';
+        f.textContent = '* Inflation is provisional: ' + pi.value.toFixed(2) + '% q/q from the monthly CPI (' +
+          pi.months.join(', ') + ' so far), until the quarterly CPI is out.';
+        sub.appendChild(f);
       }
     } else if (h && h.nobs != null && h.ncol) {
       setText('t4-label', 'Data released for ' + h.q);
