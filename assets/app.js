@@ -40,6 +40,7 @@
     state.decVars = dV ? parseDecomp(dV) : null;
     const ind = await fetch('data/indicators.csv' + bust).then(r => (r.ok ? r.text() : '')).catch(() => '');
     state.ind = ind ? parseCSVQuoted(ind) : [];
+    state.pinf = await fetch('data/partial_inflation.json' + bust).then(r => (r.ok ? r.json() : null)).catch(() => null);
     renderTiles(); renderTable(); drawGap(); renderDecomp(); renderDetails();
   }
 
@@ -103,6 +104,13 @@
       rel.months.forEach((m, i) => row(m + ' ' + yr, rel.by_month[i] + ' of ' + rel.n_indicators + ' monthly'));
       row(rel.quarter, rel.quarterly + ' of ' + rel.n_quarterly + ' quarterly');
       sub.appendChild(tbl);
+      const pi = state.pinf;
+      if (pi && pi.value != null && pi.quarter === rel.quarter) {
+        const n = document.createElement('span'); n.className = 'line';
+        n.textContent = 'Quarterly inflation for ' + rel.quarter + ' is provisional: ' + pi.value.toFixed(2) +
+          '% q/q, from the monthly CPI (' + pi.months.join(', ') + ' so far).';
+        sub.appendChild(n);
+      }
       const mMissing = notYetOut(rel.quarter, 'Monthly');
       if (mMissing.length) {
         const n = document.createElement('span'); n.className = 'line';
