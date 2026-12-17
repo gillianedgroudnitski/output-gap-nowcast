@@ -146,3 +146,8 @@ footer.wrap { padding-top: 8px; padding-bottom: 40px; font-size: 13px; color: va
 #ind-table, #nchist-table { font-size: 13px; }
 #ind-table td, #ind-table th { padding: 5px 8px; text-align: left; }
 #ind-table td:nth-child(4), #ind-table td:nth-child(5) { text-align: right; }
+
+.rel-table { border-collapse: collapse; margin: 6px 0; font-size: 14px; color: var(--text-primary); }
+.rel-table th, .rel-table td { border: 0; padding: 2px 16px 2px 0; text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rel-table th { font-weight: 500; }
+.rel-table td { font-weight: 650; }
