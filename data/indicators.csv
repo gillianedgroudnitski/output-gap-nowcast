@@ -3,14 +3,14 @@ Brent oil price,Foreign,Monthly,Nov 2026,99.1,120.2,$/bbl,Growth (log change),FR
 RBA commodity prices (US$),Foreign,Monthly,Nov 2026,112.6,116.5,"Index, 2023/24=100",Growth (log change),RBA,GRCPAIUSD
 "US unemployment rate, job losers",Foreign,Monthly,Nov 2026,1.8,1.9,per cent,Level,FRED,U2RATE
 US real GDP,Foreign,Quarterly,2026Q3,"24,665","24,408","$ billion, chained 2017",Growth (log change),FRED,GDPC1
-"Yield spread, 10y less 3m",Financial,Monthly,Oct 2026,0.46,0.61,Percentage points,Level,FRED,IRLTLT01AUM156N; IR3TIB01AUM156N
+"Yield spread, 10y less 3m",Financial,Monthly,Nov 2026,0.06,0.46,Percentage points,Level,FRED,IRLTLT01AUM156N; IR3TIB01AUM156N
 Cash rate target,Financial,Monthly,Nov 2026,4.83,4.6,Per cent,Change,RBA,FIRMMCRT
 ANZ-Indeed job ads,Labour,Monthly,Sep 2026,125.3,122.6,Index,Growth (log change),ANZ-Indeed,
-Unemployment rate,Labour,Monthly,Oct 2026,4.86,4.74,Per cent,Change,ABS,GLFSURSA
-Employment,Labour,Monthly,Oct 2026,"14,739","14,782",Thousands,Growth (log change),ABS,GLFSEPTSA
-Hours worked,Labour,Monthly,Oct 2026,"2,006,185","2,009,756",Thousands,Growth (log change),ABS,GLFMHW
-Part-time employment,Labour,Monthly,Oct 2026,"4,510","4,550",Thousands,Growth (log change),ABS,GLFSEPPSA
-Consumer confidence,Other macro,Monthly,Oct 2026,-20.0,-16.0,Percentage balance,Change,FRED,CSCICP02AUM460S
+Unemployment rate,Labour,Monthly,Nov 2026,4.83,4.86,Per cent,Change,ABS,GLFSURSA
+Employment,Labour,Monthly,Nov 2026,"14,731","14,713",Thousands,Growth (log change),ABS,GLFSEPTSA
+Hours worked,Labour,Monthly,Nov 2026,"1,996,684","2,001,445",Thousands,Growth (log change),ABS,GLFMHW
+Part-time employment,Labour,Monthly,Nov 2026,"4,566","4,506",Thousands,Growth (log change),ABS,GLFSEPPSA
+Consumer confidence,Other macro,Monthly,Nov 2026,-22.0,-20.0,Percentage balance,Change,FRED,CSCICP02AUM460S
 Retail sales,Other macro,Monthly,Oct 2026,"40,530","40,449",$ million,Growth (log change),ABS,GISSRTC
 Private dwelling approvals,Other macro,Monthly,Oct 2026,15.5,16.4,Thousands,Growth (log change),ABS,GISPSDA
 Private non-residential approvals,Other macro,Monthly,Oct 2026,"5,639","6,419",$ million,Growth (log change),ABS,GISPSNBA
