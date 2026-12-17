@@ -45,8 +45,13 @@
 
   // ---------- tiles -------------------------------------------------------
   function setText(id, s) { document.getElementById(id).textContent = s; }
-  // indicators with no data yet for quarter q ('2026Q4'), from data/indicators.csv
-  function notYetOut(q) {
+  function setLines(id, lines) {
+    const e = document.getElementById(id); e.textContent = '';
+    lines.forEach(t => { const s = document.createElement('span'); s.className = 'line'; s.textContent = t; e.appendChild(s); });
+  }
+  // indicators with no data yet for quarter q ('2026Q4'), from data/indicators.csv;
+  // freq ('Monthly' / 'Quarterly') limits the list to one frequency
+  function notYetOut(q, freq) {
     const [qy, qn] = q.split('Q').map(Number);
     const first = qy * 12 + (qn - 1) * 3;                  // first month of the quarter
     const MON = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
@@ -56,9 +61,9 @@
       let missing;
       if (r.frequency === 'Quarterly') { const [y, n] = p.split('Q').map(Number); missing = y * 4 + n < qy * 4 + qn; }
       else { const [m, y] = p.split(' '); missing = Number(y) * 12 + MON[m] < first; }
-      if (missing) out.push(r.indicator);
+      if (missing && (!freq || r.frequency === freq)) out.push(r.indicator);
     });
-    return out.length ? out : ['none'];
+    return out;
   }
   function renderTiles() {
     const { rows, meta, hist } = state;
@@ -82,9 +87,17 @@
     const h = (hist || []).slice(-1)[0];
     const rel = meta.released;
     if (rel && rel.by_month) {
-      setText('t4-label', 'Monthly indicators in for ' + rel.quarter);
+      setText('t4-label', 'Monthly indicators out for ' + rel.quarter + ' (' + rel.months[0] + '–' + rel.months[rel.months.length - 1] + ')');
       setText('t4-value', rel.indicators_any + ' of ' + rel.n_indicators);
-      setText('t4-sub', 'Not yet out: ' + notYetOut(rel.quarter).join(', ') + '.');
+      const byRef = rel.months.map((m, i) => m + ' ' + rel.by_month[i]).join(' · ');
+      const qMissing = notYetOut(rel.quarter, 'Quarterly');
+      const mMissing = notYetOut(rel.quarter, 'Monthly');
+      setLines('t4-sub', [
+        'Out by reference month: ' + byRef,
+        'Quarterly data out: ' + rel.quarterly + ' of ' + rel.n_quarterly +
+          (qMissing.length ? ' (not yet: ' + qMissing.join(', ') + ')' : ''),
+        'Monthly not yet out: ' + (mMissing.length ? mMissing.join(', ') : 'none')
+      ]);
     } else if (h && h.nobs != null && h.ncol) {
       setText('t4-label', 'Data released for ' + h.q);
       setText('t4-value', h.nobs + ' of ' + h.ncol);
