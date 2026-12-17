@@ -5,7 +5,7 @@ RBA commodity prices (US$),Foreign,Monthly,Nov 2026,112.6,116.5,"Index, 2023/24=
 US real GDP,Foreign,Quarterly,2026Q3,"24,665","24,408","$ billion, chained 2017",Growth (log change),FRED,GDPC1
 "Yield spread, 10y less 3m",Financial,Monthly,Nov 2026,0.06,0.46,Percentage points,Level,FRED,IRLTLT01AUM156N; IR3TIB01AUM156N
 Cash rate target,Financial,Monthly,Nov 2026,4.83,4.6,Per cent,Change,RBA,FIRMMCRT
-ANZ-Indeed job ads,Labour,Monthly,Sep 2026,125.3,122.6,Index,Growth (log change),ANZ-Indeed,
+ANZ-Indeed job ads,Labour,Monthly,Nov 2026,123.3,127.4,Index,Growth (log change),ANZ-Indeed,
 Unemployment rate,Labour,Monthly,Nov 2026,4.83,4.86,Per cent,Change,ABS,GLFSURSA
 Employment,Labour,Monthly,Nov 2026,"14,731","14,713",Thousands,Growth (log change),ABS,GLFSEPTSA
 Hours worked,Labour,Monthly,Nov 2026,"1,996,684","2,001,445",Thousands,Growth (log change),ABS,GLFMHW

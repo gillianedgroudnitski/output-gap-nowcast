@@ -40,6 +40,7 @@
     state.decVars = dV ? parseDecomp(dV) : null;
     const ind = await fetch('data/indicators.csv' + bust).then(r => (r.ok ? r.text() : '')).catch(() => '');
     state.ind = ind ? parseCSVQuoted(ind) : [];
+    state.pinf = await fetch('data/partial_inflation.json' + bust).then(r => (r.ok ? r.json() : null)).catch(() => null);
     renderTiles(); renderTable(); drawGap(); renderDecomp(); renderDetails();
   }
 
@@ -87,17 +88,36 @@
     const h = (hist || []).slice(-1)[0];
     const rel = meta.released;
     if (rel && rel.by_month) {
-      setText('t4-label', 'Monthly indicators out for ' + rel.quarter + ' (' + rel.months[0] + '–' + rel.months[rel.months.length - 1] + ')');
-      setText('t4-value', rel.indicators_any + ' of ' + rel.n_indicators);
-      const byRef = rel.months.map((m, i) => m + ' ' + rel.by_month[i]).join(' · ');
-      const qMissing = notYetOut(rel.quarter, 'Quarterly');
+      const yr = rel.quarter.split('Q')[0];
+      setText('t4-label', 'Data in for the ' + rel.quarter + ' nowcast');
+      const v = document.getElementById('t4-value'); v.textContent = ''; v.hidden = true;
+      const sub = document.getElementById('t4-sub'); sub.textContent = '';
+      const tbl = document.createElement('table'); tbl.className = 'rel-table';
+      const row = (a, b) => {
+        const tr = document.createElement('tr');
+        [a, b].forEach((t, i) => { const td = document.createElement(i ? 'td' : 'th'); if (!i) td.scope = 'row'; td.textContent = t; tr.appendChild(td); });
+        tbl.appendChild(tr);
+      };
+      const cap = document.createElement('span'); cap.className = 'line';
+      cap.textContent = 'Indicators out, by the period the data refer to:';
+      sub.appendChild(cap);
+      rel.months.forEach((m, i) => row(m + ' ' + yr, rel.by_month[i] + ' of ' + rel.n_indicators + ' monthly'));
+      const pi = state.pinf;
+      const piOn = pi && pi.value != null && pi.quarter === rel.quarter;
+      row(rel.quarter, rel.quarterly + ' of ' + rel.n_quarterly + ' quarterly' + (piOn ? '*' : ''));
+      sub.appendChild(tbl);
       const mMissing = notYetOut(rel.quarter, 'Monthly');
-      setLines('t4-sub', [
-        'Out by reference month: ' + byRef,
-        'Quarterly data out: ' + rel.quarterly + ' of ' + rel.n_quarterly +
-          (qMissing.length ? ' (not yet: ' + qMissing.join(', ') + ')' : ''),
-        'Monthly not yet out: ' + (mMissing.length ? mMissing.join(', ') : 'none')
-      ]);
+      if (mMissing.length) {
+        const n = document.createElement('span'); n.className = 'line';
+        n.textContent = 'No ' + rel.quarter + ' data yet: ' + mMissing.join(', ') + '.';
+        sub.appendChild(n);
+      }
+      if (piOn) {
+        const f = document.createElement('span'); f.className = 'line footnote';
+        f.textContent = '* Inflation is provisional: ' + pi.value.toFixed(2) + '% q/q from the monthly CPI (' +
+          pi.months.join(', ') + ' so far), until the quarterly CPI is out.';
+        sub.appendChild(f);
+      }
     } else if (h && h.nobs != null && h.ncol) {
       setText('t4-label', 'Data released for ' + h.q);
       setText('t4-value', h.nobs + ' of ' + h.ncol);
