@@ -41,7 +41,8 @@
     const ind = await fetch('data/indicators.csv' + bust).then(r => (r.ok ? r.text() : '')).catch(() => '');
     state.ind = ind ? parseCSVQuoted(ind) : [];
     state.pinf = await fetch('data/partial_inflation.json' + bust).then(r => (r.ok ? r.json() : null)).catch(() => null);
-    renderTiles(); renderTable(); drawGap(); renderDecomp(); renderDetails();
+    state.comm = await fetch('data/commentary.json' + bust).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    renderTiles(); renderTable(); drawGap(); renderCommentary(); renderDecomp(); renderDetails();
   }
 
   // ---------- tiles -------------------------------------------------------
@@ -138,6 +139,20 @@
       });
       tb.appendChild(tr);
     });
+  }
+
+  // Write-up of the latest update. Shown only when it was written for the nowcast
+  // on the page, so a model run without a new write-up never shows the old text.
+  function renderCommentary() {
+    const c = state.comm;
+    const n = state.rows.filter(r => r.kind === 'nowcast').slice(-1)[0];
+    const ok = c && n && Array.isArray(c.paragraphs) && c.paragraphs.length &&
+      c.updated === state.meta.updated && c.quarter === n.q && Math.abs(c.gap - n.gap) < 0.00005;
+    document.getElementById('commentary-card').hidden = !ok;
+    if (!ok) return;
+    setText('commentary-date', new Date(c.updated + 'T00:00:00').toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' }));
+    const box = document.getElementById('commentary-text'); box.textContent = '';
+    c.paragraphs.forEach(t => { const p = document.createElement('p'); p.textContent = t; box.appendChild(p); });
   }
 
   // ---------- svg helpers ------------------------------------------------
