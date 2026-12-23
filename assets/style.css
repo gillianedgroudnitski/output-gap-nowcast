@@ -8,6 +8,7 @@
   --text-primary: #191919;
   --text-secondary: #666666;
   --series-1: #257de0;
+  --series-2: #00b894;
   --band: rgba(244, 114, 48, 0.20);
   --band-edge: #f47230;
   --recession: rgba(120, 120, 120, 0.12);
@@ -27,6 +28,7 @@
     --text-primary: #efefef;
     --text-secondary: #9c9c9c;
     --series-1: #338ced;
+    --series-2: #00a888;
     --band: rgba(231, 102, 36, 0.26);
     --band-edge: #e76624;
     --recession: rgba(200, 200, 200, 0.09);
@@ -80,6 +82,7 @@ a { color: var(--series-1); }
 .zero { stroke: var(--axis); stroke-width: 1.5; }
 .rec { fill: var(--recession); }
 .line { fill: none; stroke: var(--series-1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.line.avg { stroke: var(--series-2); }
 .line.nc { stroke-dasharray: 5 4; }
 .band { fill: var(--band); }
 .dot { fill: var(--series-1); stroke: var(--surface-1); stroke-width: 2; }
@@ -90,6 +93,7 @@ a { color: var(--series-1); }
 .tooltip { position: fixed; pointer-events: none; background: var(--surface-1, #fff); color: var(--text-primary, #191919); border: 1px solid var(--border, #ddd); border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.12); z-index: 10; min-width: 130px; }
 .tooltip strong { font-size: 16px; display: block; }
 .tooltip .k { display: inline-block; width: 14px; height: 2px; background: var(--series-1, #257de0); vertical-align: middle; margin-right: 6px; }
+.tooltip .k.avg { background: var(--series-2, #00b894); }
 .tooltip .muted { color: var(--text-secondary, #666); }
 
 .table-view { margin-top: 8px; font-size: 14px; }
@@ -115,6 +119,8 @@ footer.wrap { padding-top: 8px; padding-bottom: 40px; font-size: 13px; color: va
 .legend li { display: inline-flex; align-items: center; gap: 6px; }
 .legend .sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
 .legend .ln { width: 18px; height: 2px; background: var(--gapline); display: inline-block; }
+.legend .ln.est { background: var(--series-1); }
+.legend .ln.avg { background: var(--series-2); }
 .seg-bar { stroke: var(--surface-1); stroke-width: 1; }
 .gapline { fill: none; stroke: var(--gapline); stroke-width: 2; stroke-linejoin: round; }
 .gapdot { fill: var(--gapline); stroke: var(--surface-1); stroke-width: 2; }

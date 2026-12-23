@@ -22,6 +22,15 @@
     return (v > 0 ? '+' : '−') + a;
   };
 
+  // Average of each quarter's gap and the three before it. It includes the
+  // nowcast in the quarter in progress; the first three quarters have none.
+  function addAverage(rows) {
+    rows.forEach((r, i) => {
+      const w = rows.slice(Math.max(0, i - 3), i + 1).map(d => d.gap);
+      r.avg = w.length === 4 && w.every(v => v != null) ? w.reduce((a, b) => a + b, 0) / 4 : null;
+    });
+  }
+
   async function load() {
     const bust = '?v=' + Date.now();
     const [g, h, m] = await Promise.all([
@@ -30,6 +39,7 @@
       fetch('data/meta.json' + bust).then(r => r.json())
     ]);
     state.rows = parseCSV(g).map(r => ({ q: r.quarter, t: +r.t, gap: num(r.gap), lo: num(r.gap_lo), hi: num(r.gap_hi), kind: r.kind }));
+    addAverage(state.rows);
     state.hist = h ? parseCSV(h).map(r => ({ run: r.run_date, q: r.quarter, gap: num(r.gap), lo: num(r.gap_lo), hi: num(r.gap_hi), growth: num(r.growth), glo: num(r.growth_lo), ghi: num(r.growth_hi), nobs: num(r.n_observed), ncol: num(r.n_columns) })) : [];
     state.meta = m;
     const [dS, dV] = await Promise.all([
@@ -134,7 +144,7 @@
     const tb = document.querySelector('#gap-table tbody'); tb.textContent = '';
     state.rows.slice().reverse().forEach(r => {
       const tr = document.createElement('tr');
-      [r.q, fmt(r.gap, 2), r.kind === 'nowcast' ? 'Nowcast' : 'Estimate'].forEach(v => {
+      [r.q, fmt(r.gap, 2), fmt(r.avg, 2), r.kind === 'nowcast' ? 'Nowcast' : 'Estimate'].forEach(v => {
         const td = document.createElement('td'); td.textContent = v; tr.appendChild(td);
       });
       tb.appendChild(tr);
@@ -206,12 +216,12 @@
     const tEnd = tMax + (all.some(r => r.kind === 'nowcast') ? Math.max((tMax - tMin) * 0.01, 0.1) : 0);  // room for the nowcast whisker
     const x = t => m.l + (t - tMin) / Math.max(tEnd - tMin, 0.25) * (W - m.l - m.r);
     const y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
-    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Line chart of the estimated Australian output gap over time' }, box);
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Line chart of the estimated Australian output gap and its four-quarter average over time' }, box);
 
     // label sits above everything plotted in the last ~5 years so it never crosses the line
     function labelY(t1, v) {
       const near = rows.filter(r => r.t >= t1 - 5);
-      const top = Math.max(v, ...near.map(r => r.gap));
+      const top = Math.max(v, ...near.map(r => Math.max(r.gap, r.avg == null ? r.gap : r.avg)));
       return Math.max(y(top) - 12, m.t + 10);
     }
     // recessions
@@ -231,6 +241,11 @@
     for (let yr = Math.ceil(tMin / step) * step; yr <= tMax; yr += step) {
       const t = el('text', { x: x(yr), y: H - 8, 'text-anchor': 'middle' }, svg); t.textContent = yr;
     }
+    // four-quarter average, under the estimate; dashed where it includes the nowcast
+    const linePath = (pts, k) => pts.map((r, i) => (i ? 'L' : 'M') + x(r.t).toFixed(1) + ',' + y(r[k]).toFixed(1)).join('');
+    const avgEst = est.filter(r => r.avg != null), avgNc = nc.filter(r => r.avg != null);
+    if (avgEst.length) el('path', { class: 'line avg', d: linePath(avgEst, 'avg') }, svg);
+    if (avgEst.length && avgNc.length) el('path', { class: 'line avg nc', d: linePath(avgEst.slice(-1).concat(avgNc), 'avg') }, svg);
     // estimate line
     const path = est.map((r, i) => (i ? 'L' : 'M') + x(r.t).toFixed(1) + ',' + y(r.gap).toFixed(1)).join('');
     el('path', { class: 'line', d: path }, svg);
@@ -268,7 +283,12 @@
       xh.setAttribute('x1', x(r.t)); xh.setAttribute('x2', x(r.t));
       hv.setAttribute('cx', x(r.t)); hv.setAttribute('cy', y(r.gap));
       const extra = r.kind === 'nowcast' ? 'Nowcast (GDP not yet published)' : 'Estimate';
-      showTip(evt, tipNode(fmt(r.gap, 2) + '%', r.q, extra));
+      const node = tipNode(fmt(r.gap, 2) + '%', r.q, extra);
+      if (r.avg != null) {
+        const d = document.createElement('div'), k = document.createElement('span'); k.className = 'k avg'; d.appendChild(k);
+        d.appendChild(document.createTextNode(fmt(r.avg, 2) + '%  Four-quarter average')); node.appendChild(d);
+      }
+      showTip(evt, node);
     }
     hit.addEventListener('pointermove', move);
     hit.addEventListener('pointerleave', () => { hideTip(); xh.setAttribute('visibility', 'hidden'); hv.setAttribute('visibility', 'hidden'); });

@@ -41,7 +41,7 @@
     <div class="card-head">
       <div>
         <h2>Estimated output gap</h2>
-        <p class="sub">Per cent deviation of real GDP from trend. Shaded bars mark recessions; the dashed segment and dot are the nowcast for the quarter in progress.</p>
+        <p class="sub">Per cent deviation of real GDP from trend. Shaded bars mark recessions; the dashed segment and dot are the nowcast for the quarter in progress. The four-quarter average (that quarter and the three before it) shows the broader movement and turns later than the estimate itself, by about two quarters.</p>
       </div>
       <div class="seg" role="group" aria-label="Time range">
         <button data-range="all" aria-pressed="true">All</button>
@@ -49,6 +49,7 @@
         <button data-range="5">Last 5 years</button>
       </div>
     </div>
+    <ul class="legend" id="gap-legend"><li><span class="ln est"></span>Output gap</li><li><span class="ln avg"></span>Four-quarter average</li></ul>
     <div class="chart" id="gap-chart"></div>
     <div class="headline">
       <p class="hl-updated" id="hl-updated"></p>
@@ -58,7 +59,7 @@
     </div>
     <details class="table-view">
       <summary>Show data table</summary>
-      <div class="table-scroll"><table id="gap-table"><thead><tr><th>Quarter</th><th>Output gap (%)</th><th>Type</th></tr></thead><tbody></tbody></table></div>
+      <div class="table-scroll"><table id="gap-table"><thead><tr><th>Quarter</th><th>Output gap (%)</th><th>Four-quarter average (%)</th><th>Type</th></tr></thead><tbody></tbody></table></div>
       <p class="sub"><a href="data/output_gap.csv" download>Download CSV</a></p>
     </details>
   </section>
