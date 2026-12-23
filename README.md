@@ -31,6 +31,12 @@ The script rewrites `data/output_gap.csv` and `data/meta.json`, and appends one 
 nowcast quarter to `data/nowcast_history.csv`, so the site can show how the nowcast moved
 through the quarter.
 
+## The write-up
+
+`data/commentary.json` holds the "About this update" text: `updated` (same date as `data/meta.json`),
+`quarter` and `gap` (same as the last nowcast row of `data/output_gap.csv`), and `paragraphs`.
+The section is hidden if any of these don't match, so write a new one after every model run.
+
 ## Files
 
 - `index.html`, `assets/` – the site (no build step, no dependencies)
