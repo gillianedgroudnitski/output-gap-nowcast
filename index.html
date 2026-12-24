@@ -41,7 +41,7 @@
     <div class="card-head">
       <div>
         <h2>Estimated output gap</h2>
-        <p class="sub">Per cent deviation of real GDP from trend. Shaded bars mark recessions; the dashed segment and dot are the nowcast for the quarter in progress. The four-quarter average (that quarter and the three before it) shows the broader movement and turns later than the estimate itself, by about two quarters.</p>
+        <p class="sub">Per cent deviation of real GDP from trend. Shaded bars mark recessions; the dashed segment and dot are the nowcast for the quarter in progress.<span class="smooth-only" hidden> The smoothed line uses quarters on both sides, so its last three quarters, also dashed, are provisional.</span></p>
       </div>
       <div class="seg" role="group" aria-label="Time range">
         <button data-range="all" aria-pressed="true">All</button>
@@ -49,7 +49,7 @@
         <button data-range="5">Last 5 years</button>
       </div>
     </div>
-    <ul class="legend" id="gap-legend"><li><span class="ln est"></span>Output gap</li><li><span class="ln avg"></span>Four-quarter average</li></ul>
+    <ul class="legend smooth-only" id="gap-legend" hidden><li><span class="ln est"></span>Output gap</li><li><span class="ln smooth"></span>Smoothed (two-sided filter)</li></ul>
     <div class="chart" id="gap-chart"></div>
     <div class="headline">
       <p class="hl-updated" id="hl-updated"></p>
@@ -59,8 +59,8 @@
     </div>
     <details class="table-view">
       <summary>Show data table</summary>
-      <div class="table-scroll"><table id="gap-table"><thead><tr><th>Quarter</th><th>Output gap (%)</th><th>Four-quarter average (%)</th><th>Type</th></tr></thead><tbody></tbody></table></div>
-      <p class="sub"><a href="data/output_gap.csv" download>Download CSV</a></p>
+      <div class="table-scroll"><table id="gap-table"><thead><tr><th>Quarter</th><th>Output gap (%)</th><th class="smooth-only" hidden>Smoothed (%)</th><th>Type</th></tr></thead><tbody></tbody></table></div>
+      <p class="sub"><a href="data/output_gap.csv" download>Download CSV</a><span class="smooth-only" hidden> · <a href="data/smoothed_gap.csv" download>Download smoothed series (CSV)</a></span></p>
     </details>
   </section>
 
@@ -129,6 +129,7 @@
     <p>The output gap is the <strong>Beveridge-Nelson cycle</strong> in Australian real GDP, taken from a <strong>block-exogenous mixed-frequency Bayesian VAR</strong> (Morley and Wong, 2020), as set out in <a href="https://doi.org/10.1111/1475-4932.70065">De Gorostiza-Roudnitski (2026, <em>Economic Record</em>)</a>. Monthly indicators enter as three columns per quarter (one per month), so the model uses each month's release as it arrives; foreign variables form a block that Australian variables cannot affect.</p>
     <p><strong>Nowcast.</strong> For a quarter where only some data are out, the model forecasts every variable, measures the surprise in what has been released, and fills in the rest, GDP growth included, with its expected value given that surprise. The output gap for that quarter is the BN cycle from the filled-in quarter, on the same basis as the history. The model is not re-estimated.</p>
     <p><strong>Sample.</strong> 1988Q2 to the last quarter in which every series is observed, usually set by the ABS national accounts release about two months after the quarter ends. A COVID-period variance adjustment is applied from 2020Q1.</p>
+    <p class="smooth-only" hidden><strong>Smoothed line.</strong> A seven-quarter Henderson filter applied to the estimated output gap, using three quarters on each side. At the end of the sample the missing later quarters are replaced by the model's own forecasts of the gap, so the last three quarters are revised as new quarters arrive. The smoothed line is a reading aid. The nowcast and the information decomposition refer to the unsmoothed estimate.</p>
     <p><strong>Information decomposition.</strong> The BN cycle is a weighted sum of the model's past and current forecast errors in every series, so each quarter's output gap splits exactly into contributions from each indicator's news (Morley and Wong, 2020). Indicators are grouped into sectors and the three monthly readings of a series are added together. For the nowcast quarter, the news is credited only to the series already released.</p>
     <h3>Data</h3>
     <div class="cols">
