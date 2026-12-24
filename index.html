@@ -41,15 +41,19 @@
     <div class="card-head">
       <div>
         <h2>Estimated output gap</h2>
-        <p class="sub">Per cent deviation of real GDP from trend. Shaded bars mark recessions; the dashed segment and dot are the nowcast for the quarter in progress.<span class="smooth-only" hidden> The smoothed line uses quarters on both sides, so its last three quarters, also dashed, are provisional.</span></p>
+        <p class="sub">Per cent deviation of real GDP from trend. Shaded bars mark recessions<span data-views="gap both">; the dashed segment and dot are the nowcast for the quarter in progress</span>.<span data-views="smooth both" hidden> The smoothed line uses quarters on both sides, so its last three quarters, shown dashed, are provisional.</span></p>
       </div>
-      <div class="seg" role="group" aria-label="Time range">
+      <div class="seg" id="gap-range" role="group" aria-label="Time range">
         <button data-range="all" aria-pressed="true">All</button>
         <button data-range="2005">Since 2005</button>
         <button data-range="5">Last 5 years</button>
       </div>
     </div>
-    <ul class="legend smooth-only" id="gap-legend" hidden><li><span class="ln est"></span>Output gap</li><li><span class="ln smooth"></span>Smoothed (two-sided filter)</li></ul>
+    <div class="seg smooth-only" id="gap-view" role="group" aria-label="Lines shown" hidden>
+      <button data-view="both" aria-pressed="true">Both</button>
+      <button data-view="gap" aria-pressed="false"><span class="ln est"></span>Output gap</button>
+      <button data-view="smooth" aria-pressed="false"><span class="ln smooth"></span>Smoothed</button>
+    </div>
     <div class="chart" id="gap-chart"></div>
     <div class="headline">
       <p class="hl-updated" id="hl-updated"></p>
