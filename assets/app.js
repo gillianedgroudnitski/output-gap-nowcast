@@ -22,14 +22,30 @@
     return (v > 0 ? '+' : '−') + a;
   };
 
+  // Two-sided smoothed gap, from data/smoothed_gap.csv. Used only if it was made
+  // from the gap on the page, so an old file is never drawn over a new estimate.
+  function addSmoothed(rows, text) {
+    const byQ = new Map((text ? parseCSV(text) : []).map(r => [r.quarter, r]));
+    const ok = rows.length > 0 && rows.every(r => byQ.has(r.q) && Math.abs(Number(byQ.get(r.q).gap) - r.gap) < 0.00015);
+    rows.forEach(r => {
+      const s = ok ? byQ.get(r.q) : null;
+      r.smooth = s ? num(s.smoothed) : null;
+      r.prov = !!s && s.status === 'provisional';
+    });
+    document.querySelectorAll('.smooth-only').forEach(e => { e.hidden = !ok; });
+    state.hasSmooth = ok;
+  }
+
   async function load() {
     const bust = '?v=' + Date.now();
-    const [g, h, m] = await Promise.all([
+    const [g, h, m, sm] = await Promise.all([
       fetch('data/output_gap.csv' + bust).then(r => r.text()),
       fetch('data/nowcast_history.csv' + bust).then(r => (r.ok ? r.text() : '')).catch(() => ''),
-      fetch('data/meta.json' + bust).then(r => r.json())
+      fetch('data/meta.json' + bust).then(r => r.json()),
+      fetch('data/smoothed_gap.csv' + bust).then(r => (r.ok ? r.text() : '')).catch(() => '')
     ]);
     state.rows = parseCSV(g).map(r => ({ q: r.quarter, t: +r.t, gap: num(r.gap), lo: num(r.gap_lo), hi: num(r.gap_hi), kind: r.kind }));
+    addSmoothed(state.rows, sm);
     state.hist = h ? parseCSV(h).map(r => ({ run: r.run_date, q: r.quarter, gap: num(r.gap), lo: num(r.gap_lo), hi: num(r.gap_hi), growth: num(r.growth), glo: num(r.growth_lo), ghi: num(r.growth_hi), nobs: num(r.n_observed), ncol: num(r.n_columns) })) : [];
     state.meta = m;
     const [dS, dV] = await Promise.all([
@@ -134,7 +150,7 @@
     const tb = document.querySelector('#gap-table tbody'); tb.textContent = '';
     state.rows.slice().reverse().forEach(r => {
       const tr = document.createElement('tr');
-      [r.q, fmt(r.gap, 2), r.kind === 'nowcast' ? 'Nowcast' : 'Estimate'].forEach(v => {
+      [r.q, fmt(r.gap, 2)].concat(state.hasSmooth ? [fmt(r.smooth, 2) + (r.prov ? ' (provisional)' : '')] : [], r.kind === 'nowcast' ? 'Nowcast' : 'Estimate').forEach(v => {
         const td = document.createElement('td'); td.textContent = v; tr.appendChild(td);
       });
       tb.appendChild(tr);
@@ -206,12 +222,12 @@
     const tEnd = tMax + (all.some(r => r.kind === 'nowcast') ? Math.max((tMax - tMin) * 0.01, 0.1) : 0);  // room for the nowcast whisker
     const x = t => m.l + (t - tMin) / Math.max(tEnd - tMin, 0.25) * (W - m.l - m.r);
     const y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
-    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Line chart of the estimated Australian output gap over time' }, box);
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Line chart of the estimated Australian output gap over time' + (state.hasSmooth ? ', with a smoothed version' : '') }, box);
 
     // label sits above everything plotted in the last ~5 years so it never crosses the line
     function labelY(t1, v) {
       const near = rows.filter(r => r.t >= t1 - 5);
-      const top = Math.max(v, ...near.map(r => r.gap));
+      const top = Math.max(v, ...near.map(r => Math.max(r.gap, r.smooth == null ? r.gap : r.smooth)));
       return Math.max(y(top) - 12, m.t + 10);
     }
     // recessions
@@ -233,7 +249,15 @@
     }
     // estimate line
     const path = est.map((r, i) => (i ? 'L' : 'M') + x(r.t).toFixed(1) + ',' + y(r.gap).toFixed(1)).join('');
-    el('path', { class: 'line', d: path }, svg);
+    // on a crowded chart the estimate is drawn lighter, so the smoothed line stays readable
+    const crowded = state.hasSmooth && (W - m.l - m.r) / rows.length < 7;
+    el('path', { class: 'line' + (crowded ? ' light' : ''), d: path }, svg);
+    // two-sided smoothed gap, over the estimate; dashed where still provisional
+    const smooth = rows.filter(r => r.smooth != null);
+    const smoothPath = pts => pts.map((r, i) => (i ? 'L' : 'M') + x(r.t).toFixed(1) + ',' + y(r.smooth).toFixed(1)).join('');
+    const fin = smooth.filter(r => !r.prov), prov = smooth.filter(r => r.prov);
+    if (fin.length) el('path', { class: 'line smooth', d: smoothPath(fin) }, svg);
+    if (prov.length) el('path', { class: 'line smooth nc', d: smoothPath(fin.slice(-1).concat(prov)) }, svg);
     // nowcast: band + dashed line + dot
     if (nc.length && est.length) {
       const last = est[est.length - 1];
@@ -268,7 +292,12 @@
       xh.setAttribute('x1', x(r.t)); xh.setAttribute('x2', x(r.t));
       hv.setAttribute('cx', x(r.t)); hv.setAttribute('cy', y(r.gap));
       const extra = r.kind === 'nowcast' ? 'Nowcast (GDP not yet published)' : 'Estimate';
-      showTip(evt, tipNode(fmt(r.gap, 2) + '%', r.q, extra));
+      const node = tipNode(fmt(r.gap, 2) + '%', r.q, extra);
+      if (r.smooth != null) {
+        const d = document.createElement('div'), k = document.createElement('span'); k.className = 'k smooth'; d.appendChild(k);
+        d.appendChild(document.createTextNode(fmt(r.smooth, 2) + '%  Smoothed' + (r.prov ? ' (provisional)' : ''))); node.appendChild(d);
+      }
+      showTip(evt, node);
     }
     hit.addEventListener('pointermove', move);
     hit.addEventListener('pointerleave', () => { hideTip(); xh.setAttribute('visibility', 'hidden'); hv.setAttribute('visibility', 'hidden'); });

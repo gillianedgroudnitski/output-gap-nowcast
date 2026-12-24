@@ -22,6 +22,12 @@ block-exogenous mixed-frequency BVAR with a Beveridge-Nelson decomposition.
    export_info_decomp('PATH/TO/output-gap-nowcast', y_mf, y_mf_ragged, NC, BVAR_obj, VAR_parameters, p, target_var, yearlab, yearlab_nc, exoNames, domNames, qNames, sectorOf)
    ```
 
+   For the smoothed line, also add:
+
+   ```matlab
+   export_smoothed_gap('PATH/TO/output-gap-nowcast', yearlab, gap, NC, yearlab_nc, y_mf, BVAR_obj, VAR_parameters, p, target_var)
+   ```
+
    `sectorOf` follows the order Brent, commodity prices, US job-loser rate, US GDP, trimmed mean, GDP, then the domestic monthly series in `domVars` order.
 
 3. Run `RUN_MONTHLY.m` as usual, then commit and push the `data/` folder.
@@ -43,5 +49,6 @@ The section is hidden if any of these don't match, so write a new one after ever
 - `data/` – the numbers the site reads
 - `matlab/export_dashboard_data.m` – writes `data/` from a model run
 - `matlab/export_info_decomp.m` – writes `data/info_decomp*.csv` (information decomposition by sector and by indicator)
+- `matlab/export_smoothed_gap.m` – writes `data/smoothed_gap.csv` (two-sided Henderson filter on the gap; the site hides the line if it doesn't match `output_gap.csv`)
 
 Gilliane De Gorostiza-Roudnitski, School of Economics, University of Sydney
