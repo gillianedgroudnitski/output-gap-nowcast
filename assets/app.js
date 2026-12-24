@@ -2,7 +2,7 @@
   'use strict';
   const NS = 'http://www.w3.org/2000/svg';
   const tip = document.getElementById('tooltip');
-  let state = { rows: [], meta: {}, range: 'all' };
+  let state = { rows: [], meta: {}, range: 'all', view: 'both' };
 
   // ---------- data -------------------------------------------------------
   function parseCSV(text) {
@@ -34,6 +34,14 @@
     });
     document.querySelectorAll('.smooth-only').forEach(e => { e.hidden = !ok; });
     state.hasSmooth = ok;
+    syncView();
+  }
+
+  // lines on the main chart: 'both', 'gap' or 'smooth' (always 'gap' without a smoothed series)
+  const gapView = () => (state.hasSmooth ? state.view : 'gap');
+  function syncView() {
+    document.querySelectorAll('[data-views]').forEach(e => { e.hidden = !e.dataset.views.split(' ').includes(gapView()); });
+    document.querySelectorAll('#gap-view button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === gapView())));
   }
 
   async function load() {
@@ -216,18 +224,20 @@
     const rows = all.filter(r => r.t >= tMin - 1e-9);
     const est = rows.filter(r => r.kind === 'estimate');
     const nc = rows.filter(r => r.kind === 'nowcast');
+    const showGap = gapView() !== 'smooth', showSmooth = gapView() !== 'gap';
+    // the scale always comes from the unsmoothed gap, so it stays put when lines are switched
     let lo = Math.min(...rows.map(r => r.gap), 0);
     let hi = Math.max(...rows.map(r => r.gap), 0);
     const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
     const tEnd = tMax + (all.some(r => r.kind === 'nowcast') ? Math.max((tMax - tMin) * 0.01, 0.1) : 0);  // room for the nowcast whisker
     const x = t => m.l + (t - tMin) / Math.max(tEnd - tMin, 0.25) * (W - m.l - m.r);
     const y = v => m.t + (hi - v) / (hi - lo) * (H - m.t - m.b);
-    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Line chart of the estimated Australian output gap over time' + (state.hasSmooth ? ', with a smoothed version' : '') }, box);
+    const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Line chart of the ' + (showGap ? 'estimated' : 'smoothed') + ' Australian output gap over time' + (showGap && showSmooth ? ', with a smoothed version' : '') }, box);
 
     // label sits above everything plotted in the last ~5 years so it never crosses the line
     function labelY(t1, v) {
       const near = rows.filter(r => r.t >= t1 - 5);
-      const top = Math.max(v, ...near.map(r => Math.max(r.gap, r.smooth == null ? r.gap : r.smooth)));
+      const top = Math.max(v, ...near.flatMap(r => (showGap ? [r.gap] : []).concat(showSmooth && r.smooth != null ? [r.smooth] : [])));
       return Math.max(y(top) - 12, m.t + 10);
     }
     // recessions
@@ -250,16 +260,23 @@
     // estimate line
     const path = est.map((r, i) => (i ? 'L' : 'M') + x(r.t).toFixed(1) + ',' + y(r.gap).toFixed(1)).join('');
     // on a crowded chart the estimate is drawn lighter, so the smoothed line stays readable
-    const crowded = state.hasSmooth && (W - m.l - m.r) / rows.length < 7;
-    el('path', { class: 'line' + (crowded ? ' light' : ''), d: path }, svg);
+    const crowded = showSmooth && (W - m.l - m.r) / rows.length < 7;
+    if (showGap) el('path', { class: 'line' + (crowded ? ' light' : ''), d: path }, svg);
     // two-sided smoothed gap, over the estimate; dashed where still provisional
-    const smooth = rows.filter(r => r.smooth != null);
+    const smooth = showSmooth ? rows.filter(r => r.smooth != null) : [];
     const smoothPath = pts => pts.map((r, i) => (i ? 'L' : 'M') + x(r.t).toFixed(1) + ',' + y(r.smooth).toFixed(1)).join('');
     const fin = smooth.filter(r => !r.prov), prov = smooth.filter(r => r.prov);
     if (fin.length) el('path', { class: 'line smooth', d: smoothPath(fin) }, svg);
     if (prov.length) el('path', { class: 'line smooth nc', d: smoothPath(fin.slice(-1).concat(prov)) }, svg);
-    // nowcast: band + dashed line + dot
-    if (nc.length && est.length) {
+    if (!showGap) {
+      const r = smooth[smooth.length - 1];
+      if (r) {
+        el('circle', { class: 'dot smooth', cx: x(r.t), cy: y(r.smooth), r: 5 }, svg);
+        const lab = el('text', { class: 'label-strong', x: x(r.t), y: labelY(r.t, r.smooth), 'text-anchor': 'end' }, svg);
+        lab.textContent = 'Smoothed ' + r.q + ': ' + fmt(r.smooth, 2) + '%';
+      }
+    // nowcast: dashed line + dot
+    } else if (nc.length && est.length) {
       const last = est[est.length - 1];
       const pts = [last].concat(nc);
       el('path', { class: 'line nc', d: pts.map((r, i) => (i ? 'L' : 'M') + x(r.t).toFixed(1) + ',' + y(r.gap).toFixed(1)).join('') }, svg);
@@ -278,7 +295,7 @@
 
     // hover layer
     const xh = el('line', { class: 'xhair', y1: m.t, y2: H - m.b, x1: 0, x2: 0, visibility: 'hidden' }, svg);
-    const hv = el('circle', { class: 'dot', r: 5, cx: 0, cy: 0, visibility: 'hidden' }, svg);
+    const hv = el('circle', { class: showGap ? 'dot' : 'dot smooth', r: 5, cx: 0, cy: 0, visibility: 'hidden' }, svg);
     const hit = el('rect', { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: 'transparent', tabindex: 0 }, svg);
     function pick(px) {
       let best = rows[0], bd = Infinity;
@@ -288,12 +305,15 @@
     function move(evt) {
       const rect = svg.getBoundingClientRect();
       const r = pick((evt.clientX - rect.left) * (W / rect.width));
-      xh.setAttribute('visibility', 'visible'); hv.setAttribute('visibility', 'visible');
+      const v = showGap ? r.gap : r.smooth;
+      xh.setAttribute('visibility', 'visible'); hv.setAttribute('visibility', v == null ? 'hidden' : 'visible');
       xh.setAttribute('x1', x(r.t)); xh.setAttribute('x2', x(r.t));
-      hv.setAttribute('cx', x(r.t)); hv.setAttribute('cy', y(r.gap));
+      hv.setAttribute('cx', x(r.t)); if (v != null) hv.setAttribute('cy', y(v));
       const extra = r.kind === 'nowcast' ? 'Nowcast (GDP not yet published)' : 'Estimate';
-      const node = tipNode(fmt(r.gap, 2) + '%', r.q, extra);
-      if (r.smooth != null) {
+      const node = showGap ? tipNode(fmt(r.gap, 2) + '%', r.q, extra)
+        : tipNode(fmt(r.smooth, 2) + '%', r.q, 'Smoothed' + (r.prov ? ' (provisional)' : ''));
+      if (!showGap) node.querySelector('.k').classList.add('smooth');
+      if (showGap && showSmooth && r.smooth != null) {
         const d = document.createElement('div'), k = document.createElement('span'); k.className = 'k smooth'; d.appendChild(k);
         d.appendChild(document.createTextNode(fmt(r.smooth, 2) + '%  Smoothed' + (r.prov ? ' (provisional)' : ''))); node.appendChild(d);
       }
@@ -465,8 +485,11 @@
   }));
 
   // ---------- controls ---------------------------------------------------
-  document.querySelectorAll('.seg:not(#decomp-range) button').forEach(b => b.addEventListener('click', () => {
-    document.querySelectorAll('.seg:not(#decomp-range) button').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+  document.querySelectorAll('#gap-view button').forEach(b => b.addEventListener('click', () => {
+    state.view = b.dataset.view; syncView(); drawGap();
+  }));
+  document.querySelectorAll('#gap-range button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('#gap-range button').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
     state.range = b.dataset.range; drawGap();
   }));
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { drawGap(); drawDecomp(); }, 120); });
